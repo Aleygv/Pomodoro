@@ -1,34 +1,96 @@
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CategoryCard } from '@/components/CategoryCard';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { StepperField } from '@/components/ui/StepperField';
 import { SwitchRow } from '@/components/ui/SwitchRow';
+import { useSessionCount } from '@/hooks/useSessionCount';
+import { exportBackup, pickBackupText, restoreBackup } from '@/lib/backup';
 import { tapFeedback } from '@/lib/feedback';
 import { pluralize } from '@/lib/time';
 import { useCategories } from '@/store/categories';
-import { useSessionCount } from '@/hooks/useSessionCount';
 import { useSettings } from '@/store/settings';
+import { useToast } from '@/store/toast';
 import { colors, radius, spacing, typography } from '@/theme';
 
+type DialogState =
+  | { kind: 'none' }
+  | { kind: 'confirm-import' }
+  | { kind: 'error'; title: string; message: string };
+
 export default function SettingsScreen() {
-  const { categories, loading, error } = useCategories();
-  const { settings, update } = useSettings();
+  const { categories, loading, error, refresh: refreshCategories } = useCategories();
+  const { settings, update, reload: reloadSettings } = useSettings();
+  const { showToast } = useToast();
   const { count: sessionCount, loading: sessionCountLoading } = useSessionCount();
+
+  const [busy, setBusy] = useState<'export' | 'import' | null>(null);
+  const [dialog, setDialog] = useState<DialogState>({ kind: 'none' });
 
   const openCategory = (id: string) => {
     tapFeedback(settings.hapticsEnabled);
     router.push({ pathname: '/category/[id]', params: { id } });
   };
 
+  const handleExport = async () => {
+    tapFeedback(settings.hapticsEnabled);
+    setBusy('export');
+    try {
+      const result = await exportBackup();
+      if (result.ok) {
+        showToast(`Резервная копия сохранена: ${result.filename}`);
+      } else {
+        setDialog({ kind: 'error', title: 'Не удалось экспортировать', message: result.error });
+      }
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const performImport = async () => {
+    setDialog({ kind: 'none' });
+    setBusy('import');
+    try {
+      const text = await pickBackupText();
+      if (text === null) {
+        return;
+      }
+
+      const result = await restoreBackup(text);
+      if (!result.ok) {
+        setDialog({ kind: 'error', title: 'Импорт не выполнен', message: result.error });
+        return;
+      }
+
+      await Promise.all([refreshCategories(), reloadSettings()]);
+      showToast(
+        `Импортировано: ${result.categories} ${pluralize(result.categories, [
+          'категория',
+          'категории',
+          'категорий',
+        ])}, ${result.sessions} ${pluralize(result.sessions, ['сессия', 'сессии', 'сессий'])}`
+      );
+    } catch (cause) {
+      setDialog({
+        kind: 'error',
+        title: 'Импорт не выполнен',
+        message: cause instanceof Error ? cause.message : 'Не удалось прочитать файл',
+      });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
     <Screen>
-      <ScreenHeader title="Настройки" subtitle="Категории, звук и учёт сессий." />
+      <ScreenHeader title="Настройки" subtitle="Категории, звук и данные." />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -103,6 +165,38 @@ export default function SettingsScreen() {
           </View>
         </View>
 
+        <View>
+          <SectionHeader title="Данные" />
+          <View style={styles.panel}>
+            <DataAction
+              icon="arrow-up-circle-outline"
+              title="Экспорт данных (JSON)"
+              subtitle={
+                busy === 'export'
+                  ? 'Сохраняем…'
+                  : 'Все категории и история сессий в одном файле'
+              }
+              disabled={busy !== null}
+              onPress={() => void handleExport()}
+            />
+
+            <View style={styles.divider} />
+
+            <DataAction
+              icon="arrow-down-circle-outline"
+              title="Импорт данных (JSON)"
+              subtitle={
+                busy === 'import' ? 'Читаем файл…' : 'Заменит текущие категории и историю'
+              }
+              disabled={busy !== null}
+              onPress={() => {
+                tapFeedback(settings.hapticsEnabled);
+                setDialog({ kind: 'confirm-import' });
+              }}
+            />
+          </View>
+        </View>
+
         <View style={styles.about}>
           <Text style={styles.aboutTitle}>Pomodoro OLED</Text>
           <Text style={styles.mutedText}>
@@ -115,6 +209,29 @@ export default function SettingsScreen() {
           </Text>
         </View>
       </ScrollView>
+
+      <ConfirmDialog
+        visible={dialog.kind === 'confirm-import'}
+        title="Импортировать данные?"
+        message="Текущие категории, история сессий и настройки будут полностью заменены содержимым файла. Отменить это действие нельзя."
+        actions={[
+          { label: 'Отмена', onPress: () => setDialog({ kind: 'none' }) },
+          {
+            label: 'Выбрать файл',
+            variant: 'primary',
+            onPress: () => void performImport(),
+          },
+        ]}
+        onDismiss={() => setDialog({ kind: 'none' })}
+      />
+
+      <ConfirmDialog
+        visible={dialog.kind === 'error'}
+        title={dialog.kind === 'error' ? dialog.title : ''}
+        message={dialog.kind === 'error' ? dialog.message : undefined}
+        actions={[{ label: 'Понятно', onPress: () => setDialog({ kind: 'none' }) }]}
+        onDismiss={() => setDialog({ kind: 'none' })}
+      />
     </Screen>
   );
 }
@@ -131,6 +248,37 @@ function AddButton({ onPress }: { onPress: () => void }) {
         Добавить
       </Text>
     </View>
+  );
+}
+
+function DataAction({
+  icon,
+  title,
+  subtitle,
+  onPress,
+  disabled,
+}: {
+  icon: 'arrow-up-circle-outline' | 'arrow-down-circle-outline';
+  title: string;
+  subtitle: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.actionRow, pressed && !disabled && styles.pressed]}>
+      <Ionicons name={icon} size={22} color={disabled ? colors.textTertiary : colors.textPrimary} />
+      <View style={styles.actionText}>
+        <Text style={[styles.actionTitle, disabled && { color: colors.textTertiary }]}>{title}</Text>
+        <Text style={styles.mutedText}>{subtitle}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+    </Pressable>
   );
 }
 
@@ -168,6 +316,23 @@ const styles = StyleSheet.create({
   addButtonLabel: {
     ...typography.caption,
     fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 52,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  actionText: {
+    flex: 1,
+    gap: 2,
+  },
+  actionTitle: {
+    ...typography.body,
     color: colors.textPrimary,
   },
   emptyState: {

@@ -10,10 +10,12 @@
     "backgroundColor": "#000000",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.pomodoro.oled"
+      "bundleIdentifier": "com.pomodoro.oled",
+      "buildNumber": "1"
     },
     "android": {
       "package": "com.pomodoro.oled",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#000000",
         "foregroundImage": "./assets/android-icon-foreground.png",

@@ -49,5 +49,13 @@
     "typecheck": "tsc --noEmit && tsc -p tests --noEmit",
     "test": "node --import ./tests/setup.mjs --test tests/"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "android": {
+      "versionCode": "1"
+    },
+    "ios": {
+      "buildNumber": "1"
+    }
+  }
 }

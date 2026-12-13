@@ -67,6 +67,8 @@ type TimerContextValue = {
   /** Early finish. `record` stores a `partial` session when true. */
   finish: (record: boolean) => Promise<void>;
   skipBreak: () => void;
+  /** Drops the current timer and returns to a fresh pomodoro. */
+  reset: () => void;
 };
 
 const TimerContext = createContext<TimerContextValue | null>(null);
@@ -90,9 +92,31 @@ export function TimerProvider({ children }: PropsWithChildren) {
   const notificationIdRef = useRef<string | null>(null);
   const completionLockRef = useRef(false);
 
+  const resolveCategory = useCallback(
+    (categoryId: string | null | undefined): Category | null =>
+      categoryId ? getCategory(categoryId) : null,
+    [getCategory]
+  );
+
+  /**
+   * If the stored timer points at a category that no longer exists (deleted in
+   * settings or replaced by an import), fall back to a fresh timer instead of
+   * showing a dead screen.
+   */
+  const resolvedState = useMemo<TimerState | null>(() => {
+    if (!state) {
+      return null;
+    }
+    if (resolveCategory(state.categoryId)) {
+      return state;
+    }
+    const fallback = resolveCategory(settings.lastSelectedCategoryId) ?? categories[0] ?? null;
+    return fallback ? createIdleTimer(fallback) : null;
+  }, [categories, resolveCategory, settings.lastSelectedCategoryId, state]);
+
   useEffect(() => {
-    stateRef.current = state;
-  }, [state]);
+    stateRef.current = resolvedState;
+  }, [resolvedState]);
 
   useEffect(() => {
     settingsRef.current = settings;
@@ -110,12 +134,6 @@ export function TimerProvider({ children }: PropsWithChildren) {
       // Audio is a nice-to-have; never break the timer because of it.
     }
   }, [chime]);
-
-  const resolveCategory = useCallback(
-    (categoryId: string | null | undefined): Category | null =>
-      categoryId ? getCategory(categoryId) : null,
-    [getCategory]
-  );
 
   const persist = useCallback((next: TimerState | null) => {
     void saveTimerState(next).catch(() => {});
@@ -265,8 +283,8 @@ export function TimerProvider({ children }: PropsWithChildren) {
   }, [categories, ready, resolveCategory, settings.lastSelectedCategoryId]);
 
   useEffect(() => {
-    categoryRef.current = state ? resolveCategory(state.categoryId) : null;
-  }, [state, resolveCategory]);
+    categoryRef.current = resolvedState ? resolveCategory(resolvedState.categoryId) : null;
+  }, [resolvedState, resolveCategory]);
 
   /** Adopts changes made by the headless notification task. */
   const syncFromStorage = useCallback(async () => {
@@ -421,10 +439,21 @@ export function TimerProvider({ children }: PropsWithChildren) {
     [persist]
   );
 
-  const category = state ? resolveCategory(state.categoryId) : null;
+  const reset = useCallback(() => {
+    const category = categoryRef.current;
+    const next = category ? createIdleTimer(category) : null;
+    setState(next);
+    setNow(Date.now());
+    persist(next);
+    void cancelScheduled(notificationIdRef.current);
+    notificationIdRef.current = null;
+    void dismissRunningNotification();
+  }, [persist]);
+
+  const category = resolvedState ? resolveCategory(resolvedState.categoryId) : null;
 
   const value = useMemo<TimerContextValue>(() => {
-    const current = state;
+    const current = resolvedState;
     const remaining = current ? remainingMsAt(current, now) : 0;
     const elapsed = current ? elapsedMsAt(current, now) : 0;
 
@@ -447,8 +476,9 @@ export function TimerProvider({ children }: PropsWithChildren) {
       selectCategory,
       finish,
       skipBreak,
+      reset,
     };
-  }, [category, finish, now, pause, ready, selectCategory, skipBreak, start, state]);
+  }, [category, finish, now, pause, ready, reset, resolvedState, selectCategory, skipBreak, start]);
 
   return <TimerContext.Provider value={value}>{children}</TimerContext.Provider>;
 }

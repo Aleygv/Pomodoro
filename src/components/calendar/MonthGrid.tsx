@@ -1,0 +1,72 @@
+import { StyleSheet, Text, View } from 'react-native';
+
+import { DayCell } from '@/components/calendar/DayCell';
+import type { CategoryTotal } from '@/db/repositories/sessions';
+import { WEEKDAYS_SHORT, isSameMonth, toDateKey } from '@/lib/date';
+import { colors, spacing, typography } from '@/theme';
+
+type MonthGridProps = {
+  /** Cell dates, 42 items starting on Monday. */
+  days: Date[];
+  month: Date;
+  todayKey: string;
+  selectedKey: string | null;
+  activityByDate: Map<string, CategoryTotal[]>;
+  onSelectDay: (dateKey: string) => void;
+};
+
+export function MonthGrid({
+  days,
+  month,
+  todayKey,
+  selectedKey,
+  activityByDate,
+  onSelectDay,
+}: MonthGridProps) {
+  return (
+    <View>
+      <View style={styles.weekdays}>
+        {WEEKDAYS_SHORT.map((label) => (
+          <Text key={label} style={styles.weekday}>
+            {label}
+          </Text>
+        ))}
+      </View>
+
+      <View style={styles.grid}>
+        {days.map((date) => {
+          const dateKey = toDateKey(date);
+          return (
+            <DayCell
+              key={dateKey}
+              dateKey={dateKey}
+              dayNumber={date.getDate()}
+              inMonth={isSameMonth(date, month)}
+              isToday={dateKey === todayKey}
+              isSelected={dateKey === selectedKey}
+              totals={activityByDate.get(dateKey) ?? []}
+              onPress={onSelectDay}
+            />
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  weekdays: {
+    flexDirection: 'row',
+    paddingBottom: spacing.sm,
+  },
+  weekday: {
+    ...typography.label,
+    flexBasis: '14.2857%',
+    textAlign: 'center',
+    color: colors.textTertiary,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+});

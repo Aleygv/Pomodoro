@@ -8,12 +8,13 @@ type SettingsContextValue = {
   settings: AppSettings;
   loading: boolean;
   update: (patch: Partial<AppSettings>) => Promise<void>;
+  reload: () => Promise<void>;
 };
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
 
 export function SettingsProvider({ children }: PropsWithChildren) {
-  const { data, loading, setData } = useAsyncResource(getAppSettings, DEFAULT_SETTINGS);
+  const { data, loading, setData, reload } = useAsyncResource(getAppSettings, DEFAULT_SETTINGS);
 
   const update = useCallback(
     async (patch: Partial<AppSettings>) => {
@@ -26,8 +27,8 @@ export function SettingsProvider({ children }: PropsWithChildren) {
   );
 
   const value = useMemo<SettingsContextValue>(
-    () => ({ settings: data, loading, update }),
-    [data, loading, update]
+    () => ({ settings: data, loading, update, reload }),
+    [data, loading, update, reload]
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
