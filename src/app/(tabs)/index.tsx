@@ -1,120 +1,367 @@
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { CategoryDot } from '@/components/CategoryDot';
-import { Screen } from '@/components/Screen';
-import { ScreenHeader } from '@/components/ScreenHeader';
-import { Surface } from '@/components/Surface';
+import { CategoryChips } from '@/components/CategoryChips';
+import { ProgressRing } from '@/components/ProgressRing';
+import { SeriesDots } from '@/components/SeriesDots';
+import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { tapFeedback } from '@/lib/feedback';
+import { formatClock, formatDuration } from '@/lib/time';
+import { PHASE_LABELS, isBreakPhase } from '@/models/timer';
 import { useCategories } from '@/store/categories';
-import { formatClock } from '@/lib/time';
-import { describeCategory } from '@/models/category';
-import { colors, spacing, typography } from '@/theme';
+import { useSettings } from '@/store/settings';
+import { useTimer } from '@/store/timer';
+import { useToast } from '@/store/toast';
+import { colors, radius, spacing, typography, withAlpha } from '@/theme';
 
 export default function TimerScreen() {
-  const { categories, loading, error } = useCategories();
-  const category = categories[0] ?? null;
+  const { categories, loading } = useCategories();
+  const { settings } = useSettings();
+  const { showToast } = useToast();
+  const timer = useTimer();
+  const [partialDialogVisible, setPartialDialogVisible] = useState(false);
+
+  const {
+    category,
+    phase,
+    isRunning,
+    isPaused,
+    isActive,
+    remainingMs,
+    elapsedSec,
+    progress,
+    pomodoroNumber,
+    pomodoroTotal,
+    start,
+    pause,
+    selectCategory,
+    finish,
+    skipBreak,
+  } = timer;
+
+  const accent = category?.colorHex ?? colors.accent;
+  const inBreak = phase ? isBreakPhase(phase) : false;
+  const thresholdSec = settings.partialThresholdSec;
+
+  const handlePrimary = () => {
+    if (isRunning) {
+      pause();
+      return;
+    }
+    start();
+  };
+
+  const primaryLabel = isRunning
+    ? 'Пауза'
+    : isPaused
+      ? 'Продолжить'
+      : inBreak
+        ? 'Начать перерыв'
+        : 'Старт';
+
+  const handleFinish = () => {
+    if (!isActive) {
+      return;
+    }
+    tapFeedback(settings.hapticsEnabled);
+
+    if (inBreak) {
+      skipBreak();
+      return;
+    }
+
+    if (elapsedSec < thresholdSec) {
+      void finish(false);
+      showToast('Сессия слишком короткая для записи');
+      return;
+    }
+
+    setPartialDialogVisible(true);
+  };
+
+  const handleKeepPartial = () => {
+    setPartialDialogVisible(false);
+    void finish(true);
+    showToast('Время записано в прогрессию');
+  };
+
+  const handleDiscard = () => {
+    setPartialDialogVisible(false);
+    void finish(false);
+    showToast('Сессия сброшена');
+  };
 
   return (
-    <Screen>
-      <ScreenHeader
-        title="Таймер"
-        subtitle="Отсчёт, серия помидоров и фон выбранной категории."
-      />
+    <View style={styles.root}>
+      {category?.backgroundImagePath ? (
+        <>
+          <Image
+            source={{ uri: category.backgroundImagePath }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            transition={220}
+            accessible={false}
+          />
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              { backgroundColor: `rgba(0, 0, 0, ${category.overlayOpacity})` },
+            ]}
+          />
+        </>
+      ) : null}
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}>
-        <Surface style={styles.previewCard}>
-          <Text style={styles.previewBadge}>Превью</Text>
+      <SafeAreaView edges={['top']} style={styles.safe}>
+        <View style={styles.topBar}>
+          {loading && categories.length === 0 ? null : categories.length > 0 ? (
+            <CategoryChips
+              categories={categories}
+              selectedId={category?.id ?? null}
+              disabled={isActive}
+              onSelect={selectCategory}
+              hapticsEnabled={settings.hapticsEnabled}
+            />
+          ) : null}
+        </View>
 
-          {loading ? (
-            <ActivityIndicator color={colors.textSecondary} style={styles.loader} />
-          ) : error ? (
-            <Text style={styles.errorText}>{error}</Text>
-          ) : category ? (
-            <>
-              <Text style={styles.clock}>{formatClock(category.workDurationSec)}</Text>
-              <View style={styles.categoryRow}>
-                <CategoryDot color={category.colorHex} size={12} />
-                <Text style={styles.categoryName}>{category.name}</Text>
-              </View>
-              <Text style={styles.preset}>{describeCategory(category)}</Text>
-            </>
-          ) : (
+        {!loading && categories.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyTitle}>Нет категорий</Text>
             <Text style={styles.emptyText}>
-              Категорий пока нет. Создайте первую в настройках.
+              Создайте категорию с длительностью фокуса и фоном — и таймер станет доступен.
             </Text>
-          )}
-        </Surface>
+            <Button
+              label="Перейти в настройки"
+              variant="secondary"
+              onPress={() => router.push('/settings')}
+            />
+          </View>
+        ) : (
+          <>
+            <View style={styles.center}>
+              <Text style={[styles.phaseLabel, { color: accent }]}>
+                {(phase ? PHASE_LABELS[phase] : 'Фокус').toUpperCase()}
+              </Text>
 
-        <Surface style={styles.noteCard}>
-          <Text style={styles.noteTitle}>Что появится дальше</Text>
-          <Text style={styles.noteText}>
-            Круговой прогресс, кнопки «Старт / Пауза» и «Завершить», учёт частичных сессий и
-            уведомление на экране блокировки.
-          </Text>
-        </Surface>
-      </ScrollView>
-    </Screen>
+              <ProgressRing progress={progress} color={accent}>
+                <Text style={styles.clock} accessibilityLabel={`Осталось ${formatClock(remainingMs / 1000)}`}>
+                  {formatClock(remainingMs / 1000)}
+                </Text>
+                {isPaused ? (
+                  <View style={styles.pausedBadge}>
+                    <Ionicons name="pause" size={11} color={colors.textPrimary} />
+                    <Text style={styles.pausedText}>Пауза</Text>
+                  </View>
+                ) : (
+                  <Text style={styles.ringCaption}>
+                    {inBreak ? 'до конца перерыва' : 'до конца фокуса'}
+                  </Text>
+                )}
+              </ProgressRing>
+
+              <View style={styles.seriesRow}>
+                <SeriesDots
+                  total={pomodoroTotal}
+                  completed={Math.max(0, Math.min(pomodoroNumber - 1, pomodoroTotal))}
+                  color={accent}
+                  activeIndex={inBreak ? null : Math.min(pomodoroNumber - 1, pomodoroTotal - 1)}
+                />
+                <Text style={styles.seriesText}>
+                  Помидор {pomodoroNumber} из {pomodoroTotal}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.controls}>
+              {isActive && elapsedSec > 0 && !inBreak ? (
+                <Text style={styles.elapsedText}>
+                  отработано {formatDuration(elapsedSec)}
+                </Text>
+              ) : null}
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={primaryLabel}
+                onPress={handlePrimary}
+                style={({ pressed }) => [
+                  styles.primaryButton,
+                  { backgroundColor: accent },
+                  pressed && styles.pressed,
+                ]}>
+                <Ionicons
+                  name={isRunning ? 'pause' : 'play'}
+                  size={22}
+                  color="#08080A"
+                  style={isRunning ? undefined : styles.playIcon}
+                />
+                <Text style={styles.primaryLabel}>{primaryLabel}</Text>
+              </Pressable>
+
+              {isActive ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={inBreak ? 'Пропустить перерыв' : 'Завершить сессию'}
+                  onPress={handleFinish}
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
+                  <Text style={styles.secondaryLabel}>
+                    {inBreak ? 'Пропустить перерыв' : 'Завершить'}
+                  </Text>
+                </Pressable>
+              ) : (
+                <View style={styles.secondaryPlaceholder} />
+              )}
+            </View>
+          </>
+        )}
+      </SafeAreaView>
+
+      <ConfirmDialog
+        visible={partialDialogVisible}
+        title="Внести время в прогрессию?"
+        message={`Прошло ${formatDuration(elapsedSec)} из ${formatDuration(
+          (timer.state?.plannedDurationMs ?? 0) / 1000
+        )}. Засчитать фактическое время как частичную сессию?`}
+        actions={[
+          { label: 'Нет, сбросить', onPress: handleDiscard },
+          {
+            label: 'Да, засчитать',
+            variant: 'primary',
+            tint: accent,
+            onPress: handleKeepPartial,
+          },
+        ]}
+        onDismiss={() => setPartialDialogVisible(false)}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollContent: {
-    gap: spacing.lg,
-    paddingBottom: spacing.xxxl,
+  root: {
+    flex: 1,
+    backgroundColor: colors.background,
   },
-  previewCard: {
+  safe: {
+    flex: 1,
+  },
+  topBar: {
+    paddingTop: spacing.sm,
+    paddingHorizontal: spacing.xl,
+  },
+  center: {
+    flex: 1,
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.xxxl,
+    justifyContent: 'center',
+    gap: spacing.xl,
   },
-  previewBadge: {
+  phaseLabel: {
     ...typography.label,
-    color: colors.textTertiary,
-    marginBottom: spacing.sm,
-  },
-  loader: {
-    marginVertical: spacing.xxl,
+    letterSpacing: 3,
   },
   clock: {
-    ...typography.displayTimer,
+    fontSize: 62,
+    lineHeight: 70,
+    fontWeight: '200',
+    letterSpacing: -2,
     color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
   },
-  categoryRow: {
+  ringCaption: {
+    ...typography.caption,
+    color: colors.textTertiary,
+    marginTop: spacing.xs,
+  },
+  pausedBadge: {
     flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairlineStrong,
+  },
+  pausedText: {
+    ...typography.label,
+    fontSize: 10,
+    color: colors.textSecondary,
+  },
+  seriesRow: {
     alignItems: 'center',
     gap: spacing.sm,
   },
-  categoryName: {
-    ...typography.bodyStrong,
-    color: colors.textPrimary,
-  },
-  preset: {
+  seriesText: {
     ...typography.caption,
     color: colors.textSecondary,
+  },
+  controls: {
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xl,
+    gap: spacing.md,
+    alignItems: 'center',
+  },
+  elapsedText: {
+    ...typography.caption,
+    color: colors.textTertiary,
+  },
+  primaryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    alignSelf: 'stretch',
+    minHeight: 58,
+    borderRadius: radius.pill,
+  },
+  playIcon: {
+    marginLeft: 3,
+  },
+  primaryLabel: {
+    ...typography.bodyStrong,
+    fontSize: 17,
+    color: '#08080A',
+  },
+  secondaryButton: {
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+  },
+  secondaryLabel: {
+    ...typography.body,
+    color: colors.textSecondary,
+  },
+  secondaryPlaceholder: {
+    height: 36,
+  },
+  pressed: {
+    opacity: 0.8,
+  },
+  emptyState: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: spacing.xl,
+    gap: spacing.md,
+  },
+  emptyTitle: {
+    ...typography.sectionTitle,
+    color: colors.textPrimary,
   },
   emptyText: {
-    ...typography.body,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    marginVertical: spacing.xl,
-  },
-  errorText: {
-    ...typography.body,
-    color: colors.danger,
-    textAlign: 'center',
-    marginVertical: spacing.xl,
-  },
-  noteCard: {
-    gap: spacing.xs,
-    backgroundColor: colors.surfaceSunken,
-  },
-  noteTitle: {
-    ...typography.bodyStrong,
-    color: colors.textPrimary,
-  },
-  noteText: {
     ...typography.caption,
     color: colors.textSecondary,
+    textAlign: 'center',
+    maxWidth: 320,
+    marginBottom: spacing.sm,
+  },
+  hairline: {
+    borderColor: withAlpha('#FFFFFF', 0.12),
   },
 });

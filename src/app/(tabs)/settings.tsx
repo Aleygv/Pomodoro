@@ -10,13 +10,16 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { StepperField } from '@/components/ui/StepperField';
 import { SwitchRow } from '@/components/ui/SwitchRow';
 import { tapFeedback } from '@/lib/feedback';
+import { pluralize } from '@/lib/time';
 import { useCategories } from '@/store/categories';
+import { useSessionCount } from '@/hooks/useSessionCount';
 import { useSettings } from '@/store/settings';
 import { colors, radius, spacing, typography } from '@/theme';
 
 export default function SettingsScreen() {
   const { categories, loading, error } = useCategories();
   const { settings, update } = useSettings();
+  const { count: sessionCount, loading: sessionCountLoading } = useSessionCount();
 
   const openCategory = (id: string) => {
     tapFeedback(settings.hapticsEnabled);
@@ -104,6 +107,11 @@ export default function SettingsScreen() {
           <Text style={styles.aboutTitle}>Pomodoro OLED</Text>
           <Text style={styles.mutedText}>
             Версия {Constants.expoConfig?.version ?? '1.0.0'} · данные хранятся только на устройстве
+          </Text>
+          <Text style={styles.mutedText}>
+            {sessionCountLoading
+              ? 'История загружается…'
+              : `${sessionCount} ${pluralize(sessionCount, ['сессия', 'сессии', 'сессий'])} в истории`}
           </Text>
         </View>
       </ScrollView>

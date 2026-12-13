@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { initializeStorage } from '@/db';
 import { CategoriesProvider } from '@/store/categories';
 import { SettingsProvider } from '@/store/settings';
+import { TimerProvider } from '@/store/timer';
 import { ToastProvider } from '@/store/toast';
 import { colors, spacing, typography } from '@/theme';
 
@@ -72,22 +73,24 @@ export default function RootLayout() {
         <CategoriesProvider>
           <SettingsProvider>
             <ToastProvider>
-              <StatusBar style="light" />
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: colors.background },
-                }}>
-                <Stack.Screen name="(tabs)" />
-                <Stack.Screen
-                  name="category/[id]"
-                  options={{
-                    presentation: 'modal',
-                    animation: 'slide_from_bottom',
-                    gestureEnabled: true,
-                  }}
-                />
-              </Stack>
+              <TimerProvider>
+                <StatusBar style="light" />
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: colors.background },
+                  }}>
+                  <Stack.Screen name="(tabs)" />
+                  <Stack.Screen
+                    name="category/[id]"
+                    options={{
+                      presentation: 'modal',
+                      animation: 'slide_from_bottom',
+                      gestureEnabled: true,
+                    }}
+                  />
+                </Stack>
+              </TimerProvider>
             </ToastProvider>
           </SettingsProvider>
         </CategoriesProvider>
