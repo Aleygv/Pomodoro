@@ -7,10 +7,13 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { initializeStorage } from '@/db';
+import { CategoriesProvider } from '@/store/categories';
+import { SettingsProvider } from '@/store/settings';
+import { ToastProvider } from '@/store/toast';
 import { colors, spacing, typography } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {
-  // Splash screen might already be hidden (for example on web).
+  // The splash screen may already be hidden (for example on web).
 });
 
 type BootState = { status: 'loading' } | { status: 'ready' } | { status: 'error'; message: string };
@@ -66,14 +69,28 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
-        <StatusBar style="light" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
-          }}>
-          <Stack.Screen name="(tabs)" />
-        </Stack>
+        <CategoriesProvider>
+          <SettingsProvider>
+            <ToastProvider>
+              <StatusBar style="light" />
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: colors.background },
+                }}>
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen
+                  name="category/[id]"
+                  options={{
+                    presentation: 'modal',
+                    animation: 'slide_from_bottom',
+                    gestureEnabled: true,
+                  }}
+                />
+              </Stack>
+            </ToastProvider>
+          </SettingsProvider>
+        </CategoriesProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

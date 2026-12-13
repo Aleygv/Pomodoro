@@ -1,134 +1,178 @@
-import { useEffect, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { CategoryDot } from '@/components/CategoryDot';
+import { CategoryCard } from '@/components/CategoryCard';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { Surface } from '@/components/Surface';
-import { DATABASE_VERSION, countSessions } from '@/db';
-import { useCategories } from '@/hooks/useCategories';
-import { describeCategory } from '@/models/category';
-import { colors, spacing, typography } from '@/theme';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { StepperField } from '@/components/ui/StepperField';
+import { SwitchRow } from '@/components/ui/SwitchRow';
+import { tapFeedback } from '@/lib/feedback';
+import { useCategories } from '@/store/categories';
+import { useSettings } from '@/store/settings';
+import { colors, radius, spacing, typography } from '@/theme';
 
 export default function SettingsScreen() {
   const { categories, loading, error } = useCategories();
-  const [sessionCount, setSessionCount] = useState<number | null>(null);
+  const { settings, update } = useSettings();
 
-  useEffect(() => {
-    let active = true;
-    countSessions()
-      .then((count) => {
-        if (active) setSessionCount(count);
-      })
-      .catch(() => {
-        if (active) setSessionCount(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [categories.length]);
+  const openCategory = (id: string) => {
+    tapFeedback(settings.hapticsEnabled);
+    router.push({ pathname: '/category/[id]', params: { id } });
+  };
 
   return (
     <Screen>
-      <ScreenHeader
-        title="Настройки"
-        subtitle="Категории, оформление и данные."
-      />
+      <ScreenHeader title="Настройки" subtitle="Категории, звук и учёт сессий." />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>
-        <Surface style={styles.card}>
-          <Text style={styles.sectionTitle}>Хранилище</Text>
-          <InfoRow label="Версия схемы" value={`v${DATABASE_VERSION}`} />
-          <InfoRow
-            label="Категорий"
-            value={loading ? '…' : String(categories.length)}
+        <View>
+          <SectionHeader
+            title="Категории"
+            action={
+              <AddButton
+                onPress={() => {
+                  tapFeedback(settings.hapticsEnabled);
+                  router.push({ pathname: '/category/[id]', params: { id: 'new' } });
+                }}
+              />
+            }
           />
-          <InfoRow
-            label="Записей в истории"
-            value={sessionCount === null ? '…' : String(sessionCount)}
-          />
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
-        </Surface>
 
-        <Surface style={styles.card}>
-          <Text style={styles.sectionTitle}>Категории</Text>
-          {categories.length === 0 && !loading ? (
-            <Text style={styles.mutedText}>
-              Пока пусто. Управление категориями появится на следующем шаге.
-            </Text>
-          ) : (
-            categories.map((category) => (
-              <View key={category.id} style={styles.categoryRow}>
-                <CategoryDot color={category.colorHex} size={10} />
-                <View style={styles.categoryText}>
-                  <Text style={styles.categoryName}>{category.name}</Text>
-                  <Text style={styles.categoryPreset}>{describeCategory(category)}</Text>
-                </View>
+          <View style={styles.categoryList}>
+            {loading && categories.length === 0 ? (
+              <Text style={styles.mutedText}>Загрузка…</Text>
+            ) : error ? (
+              <Text style={styles.errorText}>{error}</Text>
+            ) : categories.length === 0 ? (
+              <View style={styles.emptyState}>
+                <Text style={styles.emptyTitle}>Пока нет категорий</Text>
+                <Text style={styles.mutedText}>
+                  Создайте первую категорию, чтобы настроить длительность фокуса и фон таймера.
+                </Text>
               </View>
-            ))
-          )}
-        </Surface>
+            ) : (
+              categories.map((category) => (
+                <CategoryCard
+                  key={category.id}
+                  category={category}
+                  onPress={() => openCategory(category.id)}
+                />
+              ))
+            )}
+          </View>
+        </View>
+
+        <View>
+          <SectionHeader title="Поведение" />
+          <View style={styles.panel}>
+            <SwitchRow
+              label="Звук по завершении"
+              helper="Сигнал в конце рабочего интервала и перерыва"
+              value={settings.soundEnabled}
+              onValueChange={(value) => void update({ soundEnabled: value })}
+              hapticsEnabled={settings.hapticsEnabled}
+            />
+            <View style={styles.divider} />
+            <SwitchRow
+              label="Вибрация"
+              helper="Отклик на кнопки и завершение интервала"
+              value={settings.hapticsEnabled}
+              onValueChange={(value) => void update({ hapticsEnabled: value })}
+              hapticsEnabled={settings.hapticsEnabled}
+            />
+            <View style={styles.divider} />
+            <StepperField
+              label="Минимум для записи"
+              helper="Более короткая сессия не попадёт в статистику"
+              value={Math.round(settings.partialThresholdSec / 60)}
+              min={1}
+              max={10}
+              step={1}
+              unit="мин"
+              onChange={(value) => void update({ partialThresholdSec: value * 60 })}
+              hapticsEnabled={settings.hapticsEnabled}
+            />
+          </View>
+        </View>
+
+        <View style={styles.about}>
+          <Text style={styles.aboutTitle}>Pomodoro OLED</Text>
+          <Text style={styles.mutedText}>
+            Версия {Constants.expoConfig?.version ?? '1.0.0'} · данные хранятся только на устройстве
+          </Text>
+        </View>
       </ScrollView>
     </Screen>
   );
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function AddButton({ onPress }: { onPress: () => void }) {
   return (
-    <View style={styles.infoRow}>
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>{value}</Text>
+    <View style={styles.addButtonWrap}>
+      <Ionicons name="add" size={16} color={colors.textPrimary} />
+      <Text
+        accessibilityRole="button"
+        accessibilityLabel="Добавить категорию"
+        onPress={onPress}
+        style={styles.addButtonLabel}>
+        Добавить
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   scrollContent: {
-    gap: spacing.lg,
+    gap: spacing.xxl,
     paddingBottom: spacing.xxxl,
   },
-  card: {
+  categoryList: {
     gap: spacing.sm,
   },
-  sectionTitle: {
-    ...typography.label,
-    color: colors.textTertiary,
-    marginBottom: spacing.xs,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: spacing.xs,
-  },
-  infoLabel: {
-    ...typography.body,
-    color: colors.textSecondary,
-  },
-  infoValue: {
-    ...typography.bodyStrong,
-    color: colors.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-  categoryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  panel: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairline,
+    padding: spacing.lg,
     gap: spacing.md,
-    paddingVertical: spacing.sm,
   },
-  categoryText: {
-    flex: 1,
-    gap: 2,
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.hairline,
   },
-  categoryName: {
-    ...typography.bodyStrong,
+  addButtonWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairlineStrong,
+  },
+  addButtonLabel: {
+    ...typography.caption,
+    fontWeight: '600',
     color: colors.textPrimary,
   },
-  categoryPreset: {
-    ...typography.caption,
-    color: colors.textSecondary,
+  emptyState: {
+    gap: spacing.xs,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderStyle: 'dashed',
+    borderColor: colors.hairlineStrong,
+  },
+  emptyTitle: {
+    ...typography.bodyStrong,
+    color: colors.textPrimary,
   },
   mutedText: {
     ...typography.caption,
@@ -137,5 +181,13 @@ const styles = StyleSheet.create({
   errorText: {
     ...typography.caption,
     color: colors.danger,
+  },
+  about: {
+    gap: spacing.xs,
+    paddingTop: spacing.md,
+  },
+  aboutTitle: {
+    ...typography.bodyStrong,
+    color: colors.textPrimary,
   },
 });

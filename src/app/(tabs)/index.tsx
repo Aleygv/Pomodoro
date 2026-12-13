@@ -4,7 +4,7 @@ import { CategoryDot } from '@/components/CategoryDot';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Surface } from '@/components/Surface';
-import { useCategories } from '@/hooks/useCategories';
+import { useCategories } from '@/store/categories';
 import { formatClock } from '@/lib/time';
 import { describeCategory } from '@/models/category';
 import { colors, spacing, typography } from '@/theme';
