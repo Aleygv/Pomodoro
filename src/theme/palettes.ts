@@ -79,6 +79,11 @@ export type Palette = {
 
   /** Draw HUD brackets, ticks and labels on the timer screen. */
   hud: boolean;
+  /**
+   * Draw ornate gold filigree instead of HUD chrome. Mutually exclusive with
+   * `hud`: Cyberpunk is angular and technical, Elden Ring is carved and warm.
+   */
+  ornate: boolean;
   /** Uppercase, wide-tracked micro labels (SYS.POMODORO, TIMER_01). */
   monoLabelFont: string | undefined;
   /** Watermark block in the top-right corner of every screen. */
@@ -139,6 +144,7 @@ export const oledPalette: Palette = {
   completionSound: 'soft',
 
   hud: false,
+  ornate: false,
   monoLabelFont: MONO,
   watermark: null,
   hidden: false,
@@ -197,6 +203,7 @@ export const cyberpunkPalette: Palette = {
   completionSound: 'digital',
 
   hud: true,
+  ornate: false,
   monoLabelFont: MONO,
   watermark: {
     title: 'ARASAKA // CORP_TELEMETRY',
@@ -208,59 +215,62 @@ export const cyberpunkPalette: Palette = {
 const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' });
 
 /**
- * Elden Ring: aged parchment and tarnished gold on near-black ash. Deliberately
- * the opposite of Cyberpunk — soft shapes, no HUD chrome, a serif countdown.
+ * Elden Ring: tarnished gold on ash and old wood. Deliberately the opposite of
+ * Cyberpunk — carved filigree instead of HUD brackets, a serif countdown, warm
+ * bokeh instead of a technical grid.
  *
- * Colours are a first pass until the reference art arrives; every value lives
- * here, so tuning it is a single-file edit.
+ * Values are sampled from the reference art: the gold reads around #C9A961 at
+ * full brightness and drops to #7A6533 in shadow, while the page background is
+ * a warm near-black rather than pure black.
  */
 export const eldenRingPalette: Palette = {
   id: 'eldenring',
   label: 'Elden Ring',
   description: 'Пепел и потускневшее золото',
 
-  background: '#08070A',
-  surface: '#12100F',
-  surfaceElevated: '#1B1815',
-  surfaceSunken: '#050406',
+  background: '#0A0805',
+  surface: '#14100A',
+  surfaceElevated: '#1E1810',
+  surfaceSunken: '#070604',
 
-  hairline: 'rgba(197, 160, 89, 0.18)',
-  hairlineStrong: 'rgba(197, 160, 89, 0.4)',
+  hairline: 'rgba(201, 169, 97, 0.2)',
+  hairlineStrong: 'rgba(201, 169, 97, 0.48)',
 
-  textPrimary: '#EDE3CE',
-  textSecondary: '#A5947A',
-  textTertiary: '#6B5E4C',
-  textInverse: '#0A0806',
+  textPrimary: '#EFE3C8',
+  textSecondary: '#BCA87E',
+  textTertiary: '#7C6B4C',
+  textInverse: '#0A0805',
 
-  accent: '#C5A059',
-  accentSecondary: '#8C2F2F',
-  accentTertiary: '#D9C08A',
-  danger: '#A93226',
-  warning: '#C5A059',
-  success: '#7C8C4A',
+  accent: '#C9A961',
+  accentSecondary: '#7E9AA0',
+  accentTertiary: '#E8D9A8',
+  danger: '#8E2F2A',
+  warning: '#C9A961',
+  success: '#7E8C4E',
 
-  actionAccent: '#C5A059',
-  tabBarActive: '#C5A059',
+  actionAccent: '#C9A961',
+  tabBarActive: '#E0C786',
 
-  scrim: 'rgba(4, 3, 5, 0.8)',
-  tabBar: 'rgba(8, 7, 10, 0.97)',
+  scrim: 'rgba(5, 4, 3, 0.82)',
+  tabBar: 'rgba(10, 8, 5, 0.97)',
 
-  glow: '#C5A059',
-  glowOpacity: 0.35,
+  glow: '#C9A961',
+  glowOpacity: 0.4,
 
   chamfer: 0,
-  cardRadius: 6,
-  buttonRadius: 4,
+  cardRadius: 4,
+  buttonRadius: 2,
 
   timerFont: SERIF,
   timerWeight: '400',
-  timerLetterSpacing: 1,
-  timerFontSize: 60,
-  timerLineHeight: 70,
+  timerLetterSpacing: 0.5,
+  timerFontSize: 64,
+  timerLineHeight: 74,
 
   completionSound: 'soft',
 
   hud: false,
+  ornate: true,
   monoLabelFont: MONO,
   watermark: null,
   hidden: true,

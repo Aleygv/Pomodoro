@@ -8,6 +8,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CategoryChips } from '@/components/CategoryChips';
 import { CyberActionButton } from '@/components/cyber/CyberActionButton';
 import { CyberGlow } from '@/components/cyber/CyberGlow';
+import { EldenButton } from '@/components/elden/EldenButton';
+import { EldenDivider } from '@/components/elden/EldenDivider';
+import { EldenRingDecor } from '@/components/elden/EldenRingDecor';
 import { ProgressRing } from '@/components/ProgressRing';
 import { SeriesDots } from '@/components/SeriesDots';
 import { HudDecor } from '@/components/progress/HudDecor';
@@ -232,6 +235,10 @@ export default function TimerScreen() {
                   </View>
                   <View style={[styles.phaseTick, { backgroundColor: theme.accent }]} />
                 </View>
+              ) : theme.ornate ? (
+                <View style={styles.phaseOrnateWrap}>
+                  <EldenDivider label={(phase ? PHASE_LABELS[phase] : 'Фокус').toUpperCase()} />
+                </View>
               ) : (
                 <Text style={[styles.phaseLabel, { color: accent }]}>
                   {(phase ? PHASE_LABELS[phase] : 'Фокус').toUpperCase()}
@@ -247,6 +254,7 @@ export default function TimerScreen() {
                     accent={accent}
                   />
                 ) : null}
+                {theme.ornate ? <EldenRingDecor ringSize={ringSize + 14} color={theme.accent} /> : null}
                 <ProgressRing
                   progress={progress}
                   color={accent}
@@ -325,6 +333,14 @@ export default function TimerScreen() {
                   textColor={theme.textInverse}
                   compactIcon={isRunning}
                   subLabel={isRunning ? 'SYS_HOLD // 02' : 'SYS_ACTIVATE // 01'}
+                />
+              ) : theme.ornate ? (
+                <EldenButton
+                  label={primaryLabel}
+                  onPress={handlePrimary}
+                  icon={isRunning ? 'pause' : 'play'}
+                  compactIcon={isRunning}
+                  accessibilityLabel={primaryLabel}
                 />
               ) : (
                 <Pressable
@@ -471,6 +487,10 @@ const createStyles = (colors: Palette) =>
       width: 14,
       height: 2,
       opacity: 0.85,
+    },
+    phaseOrnateWrap: {
+      width: '72%',
+      alignSelf: 'center',
     },
     phaseLabel: {
       ...typography.label,

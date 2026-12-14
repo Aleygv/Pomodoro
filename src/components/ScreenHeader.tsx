@@ -21,7 +21,7 @@ export function ScreenHeader({ title, subtitle, accessory }: ScreenHeaderProps) 
     <View style={styles.container}>
       <View style={styles.textBlock}>
         <Text
-          style={[styles.title, theme.hud && styles.titleHud]}
+          style={[styles.title, theme.hud && styles.titleHud, theme.ornate && styles.titleOrnate]}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.7}>
@@ -59,6 +59,12 @@ const createStyles = (colors: Palette) =>
     title: {
       ...typography.title,
       color: colors.textPrimary,
+    },
+    titleOrnate: {
+      fontFamily: colors.timerFont,
+      fontWeight: '600',
+      letterSpacing: 0.6,
+      color: colors.accentTertiary,
     },
     titleHud: {
       letterSpacing: -0.2,

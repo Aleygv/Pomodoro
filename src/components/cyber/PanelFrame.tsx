@@ -3,6 +3,7 @@ import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 
 import { HoloSweep } from '@/components/cyber/HoloSweep';
+import { EldenFrame } from '@/components/elden/EldenFrame';
 
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -62,6 +63,11 @@ export function PanelFrame({
     animation.start();
     return () => animation.stop();
   }, [blink, theme.hud]);
+
+  // Ornate themes use carved filigree instead of HUD brackets.
+  if (theme.ornate) {
+    return <EldenFrame color={color} rails />;
+  }
 
   if (!theme.hud) {
     return null;

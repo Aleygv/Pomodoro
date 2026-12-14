@@ -3,6 +3,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { CyberBackground } from '@/components/cyber/CyberBackground';
+import { EldenBackground } from '@/components/elden/EldenBackground';
 import { layout } from '@/theme';
 import type { Palette } from '@/theme/palettes';
 import { useThemedStyles } from '@/theme/ThemeProvider';
@@ -18,7 +19,9 @@ export function Screen({ children, edges = ['top'], style, contentStyle }: Scree
 
   return (
     <SafeAreaView edges={edges} style={[styles.safeArea, style]}>
+      {/* Each theme renders its own backdrop; both no-op when not active. */}
       <CyberBackground />
+      <EldenBackground />
       <View style={[styles.content, contentStyle]}>{children}</View>
     </SafeAreaView>
   );

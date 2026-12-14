@@ -54,6 +54,11 @@ export function SegmentedControl<T extends string>({
                 <View style={{ flex: 1, backgroundColor: colors.accentTertiary }} />
               </View>
             ) : null}
+            {isSelected && colors.ornate ? (
+              <View style={styles.ornateBars} pointerEvents="none">
+                <View style={{ flex: 1, backgroundColor: colors.accent, opacity: 0.9 }} />
+              </View>
+            ) : null}
           </Pressable>
         );
       })}
@@ -66,20 +71,24 @@ const createStyles = (colors: Palette) =>
     container: {
       flexDirection: 'row',
       padding: 3,
-      borderRadius: colors.hud ? 2 : radius.pill,
+      borderRadius: colors.hud ? 2 : colors.ornate ? 2 : radius.pill,
       backgroundColor: colors.surfaceSunken,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: colors.hud ? colors.hairlineStrong : colors.hairline,
+      borderColor: colors.hud ? colors.hairlineStrong : colors.ornate ? colors.hairlineStrong : colors.hairline,
     },
     segment: {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
       paddingVertical: spacing.sm,
-      borderRadius: colors.hud ? 1 : radius.pill,
+      borderRadius: colors.hud || colors.ornate ? 1 : radius.pill,
     },
     segmentActive: {
-      backgroundColor: colors.hud ? colors.accent : colors.surfaceElevated,
+      backgroundColor: colors.hud
+        ? colors.accent
+        : colors.ornate
+          ? colors.surfaceElevated
+          : colors.surfaceElevated,
       ...(colors.hud
         ? {
             borderWidth: 1,
@@ -87,6 +96,16 @@ const createStyles = (colors: Palette) =>
             shadowColor: colors.glow,
             shadowOpacity: colors.glowOpacity,
             shadowRadius: 10,
+            shadowOffset: { width: 0, height: 0 },
+          }
+        : {}),
+      ...(colors.ornate
+        ? {
+            borderWidth: 1,
+            borderColor: colors.accent,
+            shadowColor: colors.glow,
+            shadowOpacity: colors.glowOpacity,
+            shadowRadius: 12,
             shadowOffset: { width: 0, height: 0 },
           }
         : {}),
@@ -101,6 +120,15 @@ const createStyles = (colors: Palette) =>
       flexDirection: 'row',
       gap: 2,
     },
+    /** Single gold rule under the active segment. */
+    ornateBars: {
+      position: 'absolute',
+      bottom: -3,
+      left: '20%',
+      right: '20%',
+      height: 1.5,
+      flexDirection: 'row',
+    },
     pressed: {
       opacity: 0.7,
     },
@@ -110,8 +138,8 @@ const createStyles = (colors: Palette) =>
       color: colors.textTertiary,
     },
     labelActive: {
-      color: colors.hud ? colors.textPrimary : colors.textPrimary,
-      fontWeight: colors.hud ? '700' : '600',
-      letterSpacing: colors.hud ? 0.6 : 0,
+      color: colors.hud ? colors.textPrimary : colors.ornate ? colors.accentTertiary : colors.textPrimary,
+      fontWeight: colors.hud || colors.ornate ? '700' : '600',
+      letterSpacing: colors.hud ? 0.6 : colors.ornate ? 0.8 : 0,
     },
   });
