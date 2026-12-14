@@ -215,3 +215,20 @@ export function availableThemes(unlocked: boolean): Palette[] {
 export function isThemeId(value: unknown): value is ThemeId {
   return typeof value === 'string' && (THEME_IDS as readonly string[]).includes(value);
 }
+
+/**
+ * The only place that decides which palette is actually rendered.
+ *
+ * A hidden theme needs the unlock flag, so no path — imported backup, hand
+ * edited database row, stale settings — can paint a locked theme. Unknown ids
+ * fall back to the default palette instead of throwing.
+ */
+export function resolvePalette(themeId: unknown, unlocked: boolean): Palette {
+  if (isThemeId(themeId)) {
+    const palette = palettes[themeId];
+    if (!palette.hidden || unlocked) {
+      return palette;
+    }
+  }
+  return oledPalette;
+}

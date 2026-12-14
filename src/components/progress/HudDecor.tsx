@@ -142,17 +142,17 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   sideLabelLeft: {
-    left: 0,
+    left: 4,
     alignItems: 'flex-start',
   },
   sideLabelRight: {
-    right: 0,
+    right: 4,
     alignItems: 'flex-end',
   },
   labelText: {
     ...typography.label,
-    fontSize: 8,
-    letterSpacing: 1.2,
+    fontSize: 7,
+    letterSpacing: 0.8,
     opacity: 0.75,
   },
   labelBars: {
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   },
   labelBar: {
     height: 1.5,
-    width: 30,
+    width: 22,
     opacity: 0.35,
   },
 });

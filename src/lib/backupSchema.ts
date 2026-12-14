@@ -2,7 +2,7 @@ import type { Category } from '@/models/category';
 import { DEFAULT_SETTINGS, type AppSettings } from '@/models/settings';
 import type { Session, SessionPhase, SessionStatus } from '@/models/session';
 import { isValidHexColor } from '@/theme';
-import { isThemeId } from '@/theme/palettes';
+import { palettes, isThemeId } from '@/theme/palettes';
 
 export const BACKUP_FORMAT = 'pomodoro-oled-backup';
 export const BACKUP_VERSION = 1;
@@ -165,6 +165,17 @@ function parseSettings(value: unknown): AppSettings {
     return { ...DEFAULT_SETTINGS };
   }
 
+  const cyberThemeUnlocked =
+    typeof value.cyberThemeUnlocked === 'boolean'
+      ? value.cyberThemeUnlocked
+      : DEFAULT_SETTINGS.cyberThemeUnlocked;
+  const requestedTheme = isThemeId(value.themeId) ? value.themeId : DEFAULT_SETTINGS.themeId;
+  // A locked theme must not arrive active from a hand-edited backup; the quiz
+  // is the only way in.
+  const themeId = palettes[requestedTheme].hidden && !cyberThemeUnlocked
+    ? DEFAULT_SETTINGS.themeId
+    : requestedTheme;
+
   return {
     soundEnabled:
       typeof value.soundEnabled === 'boolean' ? value.soundEnabled : DEFAULT_SETTINGS.soundEnabled,
@@ -186,11 +197,8 @@ function parseSettings(value: unknown): AppSettings {
       typeof value.onboardingCompleted === 'boolean'
         ? value.onboardingCompleted
         : DEFAULT_SETTINGS.onboardingCompleted,
-    themeId: isThemeId(value.themeId) ? value.themeId : DEFAULT_SETTINGS.themeId,
-    cyberThemeUnlocked:
-      typeof value.cyberThemeUnlocked === 'boolean'
-        ? value.cyberThemeUnlocked
-        : DEFAULT_SETTINGS.cyberThemeUnlocked,
+    themeId,
+    cyberThemeUnlocked,
   };
 }
 

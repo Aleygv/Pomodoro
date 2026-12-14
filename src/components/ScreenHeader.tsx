@@ -20,7 +20,13 @@ export function ScreenHeader({ title, subtitle, accessory }: ScreenHeaderProps) 
   return (
     <View style={styles.container}>
       <View style={styles.textBlock}>
-        <Text style={[styles.title, theme.hud && styles.titleHud]}>{title}</Text>
+        <Text
+          style={[styles.title, theme.hud && styles.titleHud]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}>
+          {title}
+        </Text>
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
 
@@ -47,6 +53,7 @@ const createStyles = (colors: Palette) =>
     },
     textBlock: {
       flex: 1,
+      flexShrink: 1,
       gap: spacing.xs,
     },
     title: {

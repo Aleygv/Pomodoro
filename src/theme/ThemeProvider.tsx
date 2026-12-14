@@ -5,20 +5,19 @@ import {
   type PropsWithChildren,
 } from 'react';
 
-import { isThemeId, oledPalette, palettes, type Palette } from '@/theme/palettes';
+import { oledPalette, resolvePalette, type Palette } from '@/theme/palettes';
 
 const ThemeContext = createContext<Palette>(oledPalette);
 
 type ThemeProviderProps = PropsWithChildren<{
-  /** Persisted theme id from settings; unknown values fall back to OLED. */
+  /** Persisted theme id from settings; unknown or locked ids fall back to OLED. */
   themeId: string | null | undefined;
+  /** Whether hidden themes have been unlocked by the easter egg. */
+  unlocked?: boolean;
 }>;
 
-export function ThemeProvider({ themeId, children }: ThemeProviderProps) {
-  const palette = useMemo<Palette>(
-    () => (isThemeId(themeId) ? palettes[themeId] : oledPalette),
-    [themeId]
-  );
+export function ThemeProvider({ themeId, unlocked = false, children }: ThemeProviderProps) {
+  const palette = useMemo<Palette>(() => resolvePalette(themeId, unlocked), [themeId, unlocked]);
 
   return <ThemeContext.Provider value={palette}>{children}</ThemeContext.Provider>;
 }

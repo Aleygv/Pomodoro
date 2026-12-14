@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CategoryChips } from '@/components/CategoryChips';
@@ -30,10 +30,24 @@ import type { Palette } from '@/theme/palettes';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 
 const RING_SIZE = 268;
+/**
+ * Horizontal room one HUD label needs outside the ring. Measured from the real
+ * text bounds ("SYS.POMODORO" at 8 sp is ~79 dp wide), plus a breathing gap.
+ */
+const HUD_LABEL_WIDTH = 68;
+const HUD_LABEL_GAP = 8;
 
 export default function TimerScreen() {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
+  const { width } = useWindowDimensions();
+  // A 375 dp phone cannot fit the full ring plus its HUD labels, so the ring
+  // shrinks to whatever the screen allows instead of spilling over the labels.
+  const ringSize = Math.round(
+    Math.min(RING_SIZE, width - (HUD_LABEL_WIDTH + HUD_LABEL_GAP) * 2)
+  );
+  const timerFontSize = Math.round(theme.timerFontSize * (ringSize / RING_SIZE));
+  const timerLineHeight = Math.round(theme.timerLineHeight * (ringSize / RING_SIZE));
   const { categories, loading } = useCategories();
   const { settings } = useSettings();
   const { showToast } = useToast();
@@ -206,18 +220,19 @@ export default function TimerScreen() {
                 {(phase ? PHASE_LABELS[phase] : 'Фокус').toUpperCase()}
               </Text>
 
-              <View style={styles.ringArea}>
+              <View style={[styles.ringArea, { height: ringSize + 44 }]}>
                 {theme.hud ? (
                   <HudDecor
                     leftLabel="SYS.POMODORO"
                     rightLabel={`TIMER_0${pomodoroNumber}`}
-                    ringSize={RING_SIZE}
+                    ringSize={ringSize}
                     accent={accent}
                   />
                 ) : null}
                 <ProgressRing
                   progress={progress}
                   color={accent}
+                  size={ringSize}
                   trackColor={surface.track}
                   glow={theme.glowOpacity > 0}
                   glowColor={theme.glow}>
@@ -229,8 +244,8 @@ export default function TimerScreen() {
                         fontFamily: theme.timerFont,
                         fontWeight: theme.timerWeight,
                         letterSpacing: theme.timerLetterSpacing,
-                        fontSize: theme.timerFontSize,
-                        lineHeight: theme.timerLineHeight,
+                        fontSize: timerFontSize,
+                        lineHeight: timerLineHeight,
                       },
                     ]}
                     accessibilityLabel={`Осталось ${formatClock(remainingMs / 1000)}`}>
@@ -437,8 +452,7 @@ const createStyles = (colors: Palette) =>
       fontSize: 13,
     },
     ringArea: {
-      width: RING_SIZE + 96,
-      height: RING_SIZE + 44,
+      width: '100%',
       alignItems: 'center',
       justifyContent: 'center',
     },

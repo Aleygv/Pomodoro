@@ -18,7 +18,7 @@ export function CyberWatermark() {
   return (
     <View pointerEvents="none" style={styles.root} accessibilityElementsHidden>
       <View style={styles.logoWrap}>
-        <Svg width={26} height={26} viewBox="0 0 26 26">
+        <Svg width={22} height={22} viewBox="0 0 26 26">
           <Circle cx={13} cy={13} r={11.5} stroke={theme.accent} strokeWidth={1.6} fill="none" />
           {/* Simplified Arasaka-style glyph: trunk with three lobes. */}
           <Path
@@ -39,9 +39,17 @@ export function CyberWatermark() {
         </Svg>
       </View>
 
+      {/*
+        Stacked, not inline: on a 375 dp phone the single line
+        "ARASAKA // CORP_TELEMETRY" squeezed the screen title until it wrapped
+        mid-word ("Настройк / и").
+      */}
       <View style={styles.textBlock}>
         <Text style={[styles.title, { color: theme.accent }]} numberOfLines={1}>
-          {watermark.title}
+          {watermark.title.split('//')[0].trim()}
+        </Text>
+        <Text style={[styles.line, { color: theme.textTertiary }]} numberOfLines={1}>
+          {watermark.title.split('//')[1]?.trim() ?? ''}
         </Text>
         <Text style={[styles.subtitle, { color: theme.textTertiary }]} numberOfLines={1}>
           {watermark.subtitle}
@@ -55,8 +63,9 @@ const styles = StyleSheet.create({
   root: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
     opacity: 0.9,
+    flexShrink: 0,
   },
   logoWrap: {
     opacity: 0.95,
@@ -66,12 +75,17 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   title: {
-    fontSize: 9,
-    letterSpacing: 0.9,
+    fontSize: 8,
+    letterSpacing: 0.7,
     fontWeight: '700',
   },
+  line: {
+    fontSize: 6.5,
+    letterSpacing: 0.5,
+    fontWeight: '600',
+  },
   subtitle: {
-    fontSize: 7.5,
-    letterSpacing: 0.7,
+    fontSize: 6,
+    letterSpacing: 0.4,
   },
 });

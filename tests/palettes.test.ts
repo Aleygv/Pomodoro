@@ -6,6 +6,7 @@ import {
   availableThemes,
   isThemeId,
   palettes,
+  resolvePalette,
 } from '../src/theme/palettes.ts';
 
 test('every registered theme id resolves to a palette', () => {
@@ -64,4 +65,24 @@ test('hidden themes stay locked until the quiz is solved', () => {
 test('the default theme is never hidden', () => {
   const first = availableThemes(false)[0];
   assert.equal(first.id, 'oled');
+});
+
+test('a locked hidden theme never renders, whatever the settings say', () => {
+  // The persisted id can say "cyberpunk" (stale row, hand-edited backup), but
+  // without the unlock flag the app must still paint the default palette.
+  assert.equal(resolvePalette('cyberpunk', false).id, 'oled');
+  assert.equal(resolvePalette('cyberpunk', true).id, 'cyberpunk');
+});
+
+test('unlocked and visible themes resolve to themselves', () => {
+  for (const id of THEME_IDS) {
+    const palette = palettes[id];
+    assert.equal(resolvePalette(id, palette.hidden).id, id);
+  }
+});
+
+test('unknown or missing ids fall back to the default palette', () => {
+  for (const value of ['neon', '', null, undefined, 42, {}]) {
+    assert.equal(resolvePalette(value, true).id, 'oled');
+  }
 });
