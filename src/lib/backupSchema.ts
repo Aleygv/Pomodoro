@@ -181,6 +181,10 @@ function parseSettings(value: unknown): AppSettings {
       typeof value.lastSelectedCategoryId === 'string' || value.lastSelectedCategoryId === null
         ? (value.lastSelectedCategoryId as string | null)
         : null,
+    onboardingCompleted:
+      typeof value.onboardingCompleted === 'boolean'
+        ? value.onboardingCompleted
+        : DEFAULT_SETTINGS.onboardingCompleted,
   };
 }
 

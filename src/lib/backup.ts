@@ -184,6 +184,8 @@ export async function restoreBackup(text: string): Promise<ImportResult> {
         ['hapticsEnabled', settings.hapticsEnabled],
         ['partialThresholdSec', settings.partialThresholdSec],
         ['lastSelectedCategoryId', settings.lastSelectedCategoryId],
+        // Importing a backup should not re-run onboarding.
+        ['onboardingCompleted', true],
       ];
 
       for (const [key, value] of entries) {

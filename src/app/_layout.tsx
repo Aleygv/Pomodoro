@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { initializeStorage } from '@/db';
+import { OnboardingGate } from '@/components/OnboardingGate';
 import { CategoriesProvider } from '@/store/categories';
 import { SettingsProvider } from '@/store/settings';
 import { TimerProvider } from '@/store/timer';
@@ -74,6 +75,7 @@ export default function RootLayout() {
           <SettingsProvider>
             <ToastProvider>
               <TimerProvider>
+                <OnboardingGate />
                 <StatusBar style="light" />
                 <Stack
                   screenOptions={{
@@ -81,6 +83,7 @@ export default function RootLayout() {
                     contentStyle: { backgroundColor: colors.background },
                   }}>
                   <Stack.Screen name="(tabs)" />
+                  <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
                   <Stack.Screen
                     name="category/[id]"
                     options={{

@@ -10,6 +10,8 @@ export type AppSettings = {
   partialThresholdSec: number;
   /** Category preselected on the timer screen. */
   lastSelectedCategoryId: string | null;
+  /** Set once the first-run explanation and permission steps were shown. */
+  onboardingCompleted: boolean;
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -17,4 +19,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   hapticsEnabled: true,
   partialThresholdSec: PARTIAL_THRESHOLD_SEC,
   lastSelectedCategoryId: null,
+  onboardingCompleted: false,
 };

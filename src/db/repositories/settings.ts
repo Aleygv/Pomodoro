@@ -8,6 +8,7 @@ const SETTING_KEYS: readonly SettingKey[] = [
   'hapticsEnabled',
   'partialThresholdSec',
   'lastSelectedCategoryId',
+  'onboardingCompleted',
 ];
 
 function isSettingKey(key: string): key is SettingKey {
@@ -36,6 +37,9 @@ function applySetting(settings: AppSettings, key: SettingKey, rawValue: string):
       break;
     case 'lastSelectedCategoryId':
       if (typeof value === 'string' || value === null) settings.lastSelectedCategoryId = value;
+      break;
+    case 'onboardingCompleted':
+      if (typeof value === 'boolean') settings.onboardingCompleted = value;
       break;
   }
 }

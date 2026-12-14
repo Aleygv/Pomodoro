@@ -42,11 +42,12 @@
       "expo-audio",
       "expo-sharing",
       "expo-background-task",
+      "./plugins/with-short-cmake-staging",
       [
         "expo-notifications",
         {
           "color": "#FF6B4A",
-          "defaultChannel": "interval-timer",
+          "defaultChannel": "interval-timer-v2",
           "enableRemoteNotifications": false
         }
       ],
