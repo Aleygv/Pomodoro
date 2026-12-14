@@ -13,6 +13,7 @@ import { StepperField } from '@/components/ui/StepperField';
 import { SwitchRow } from '@/components/ui/SwitchRow';
 import { useSessionCount } from '@/hooks/useSessionCount';
 import { exportBackup, pickBackupText, restoreBackup } from '@/lib/backup';
+import { POMODORO_COMPLETE_RATIO } from '@/models/timer';
 import { tapFeedback } from '@/lib/feedback';
 import { pluralize } from '@/lib/time';
 import { useCategories } from '@/store/categories';
@@ -153,7 +154,7 @@ export default function SettingsScreen() {
             <View style={styles.divider} />
             <StepperField
               label="Минимум для записи"
-              helper="Более короткая сессия не попадёт в статистику"
+              helper="Абсолютный минимум. Но запись всё равно требует не меньше половины интервала"
               value={Math.round(settings.partialThresholdSec / 60)}
               min={1}
               max={10}
@@ -162,6 +163,16 @@ export default function SettingsScreen() {
               onChange={(value) => void update({ partialThresholdSec: value * 60 })}
               hapticsEnabled={settings.hapticsEnabled}
             />
+            <View style={styles.divider} />
+            <View style={styles.rulesBlock}>
+              <Text style={styles.rulesTitle}>Правила досрочного завершения</Text>
+              <Text style={styles.rulesText}>
+                Меньше половины интервала — время не записывается. От половины до{' '}
+                {Math.round(POMODORO_COMPLETE_RATIO * 100)}% — время в статистику попадёт, но
+                помидор в серии не засчитается. От {Math.round(POMODORO_COMPLETE_RATIO * 100)}% —
+                помидор засчитывается, как при полном прохождении.
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -354,6 +365,21 @@ const styles = StyleSheet.create({
   errorText: {
     ...typography.caption,
     color: colors.danger,
+  },
+  rulesBlock: {
+    gap: spacing.xs,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceSunken,
+  },
+  rulesTitle: {
+    ...typography.label,
+    color: colors.textTertiary,
+  },
+  rulesText: {
+    ...typography.caption,
+    lineHeight: 19,
+    color: colors.textSecondary,
   },
   about: {
     gap: spacing.xs,

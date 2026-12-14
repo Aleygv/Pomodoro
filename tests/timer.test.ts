@@ -3,13 +3,17 @@ import test from 'node:test';
 
 import { inputToCategory } from '../src/models/category.ts';
 import {
+  POMODORO_COMPLETE_RATIO,
   advancePhase,
+  countsAsPomodoro,
   createIdleTimer,
   currentPomodoroNumber,
   durationForPhase,
   elapsedMsAt,
+  finishFocusEarly,
   isBreakPhase,
   isExpired,
+  minimumRecordableSec,
   pauseTimer,
   progressAt,
   remainingMsAt,
@@ -199,4 +203,73 @@ test('break phases are detected', () => {
   assert.equal(isBreakPhase('focus'), false);
   assert.equal(isBreakPhase('short_break'), true);
   assert.equal(isBreakPhase('long_break'), true);
+});
+
+// --- Early finish thresholds -------------------------------------------------
+
+test('recording floor is half the interval or the absolute minimum', () => {
+  // 50-minute pomodoro: half is 25 min, well above the 2-minute floor.
+  assert.equal(minimumRecordableSec(3000, 120), 1500);
+  // 15-minute pomodoro: half is 7.5 min, still above the floor.
+  assert.equal(minimumRecordableSec(900, 120), 450);
+  // Short interval: the absolute minimum wins.
+  assert.equal(minimumRecordableSec(120, 120), 120);
+});
+
+test('five minutes of a fifty-minute pomodoro is not recordable', () => {
+  const planned = 3000;
+  const floor = minimumRecordableSec(planned, 120);
+  assert.ok(5 * 60 < floor, '5 min must be below the floor');
+  assert.ok(25 * 60 >= floor, '25 min must reach the floor');
+});
+
+test('a pomodoro counts from 85% of the interval', () => {
+  const planned = 3000; // 50 min
+  assert.equal(countsAsPomodoro(48 * 60, planned), true);
+  assert.equal(countsAsPomodoro(42 * 60, planned), false); // 84%
+  assert.equal(countsAsPomodoro(43 * 60, planned), true); // 86%
+  assert.equal(countsAsPomodoro(30 * 60, planned), false);
+  assert.equal(countsAsPomodoro(0, planned), false);
+  assert.equal(countsAsPomodoro(10, 0), false);
+});
+
+test('the 85% boundary is inclusive', () => {
+  const planned = 1000;
+  assert.equal(countsAsPomodoro(850, planned), true);
+  assert.equal(countsAsPomodoro(849, planned), false);
+});
+
+test('finishing early below the threshold restarts the same pomodoro', () => {
+  const timer = { ...startTimer(createIdleTimer(category), 0), completedInSeries: 2 };
+  const next = finishFocusEarly(timer, category, false);
+
+  assert.equal(next.phase, 'focus');
+  assert.equal(next.completedInSeries, 2);
+  assert.equal(next.status, 'idle');
+  assert.equal(next.remainingMs, 25 * MIN);
+});
+
+test('finishing early above the threshold advances the series', () => {
+  const timer = { ...startTimer(createIdleTimer(category), 0), completedInSeries: 1 };
+  const next = finishFocusEarly(timer, category, true);
+
+  // Same behaviour as a natural completion: the series grows, a break follows.
+  assert.equal(next.phase, 'short_break');
+  assert.equal(next.completedInSeries, 2);
+  assert.equal(next.status, 'idle');
+});
+
+test('a counted pomodoro on the last step leads to the long break', () => {
+  const timer = { ...startTimer(createIdleTimer(category), 0), completedInSeries: 3 };
+  const next = finishFocusEarly(timer, category, true);
+  assert.equal(next.phase, 'long_break');
+  assert.equal(next.completedInSeries, 4);
+});
+
+test('a counted pomodoro without a long break restarts the series', () => {
+  const noLongBreak = makeCategory({ longBreakMin: null });
+  const timer = { ...startTimer(createIdleTimer(noLongBreak), 0), completedInSeries: 3 };
+  const next = finishFocusEarly(timer, noLongBreak, true);
+  assert.equal(next.phase, 'focus');
+  assert.equal(next.completedInSeries, 0);
 });

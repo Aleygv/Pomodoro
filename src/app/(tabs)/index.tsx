@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { tapFeedback } from '@/lib/feedback';
 import { formatClock, formatDuration } from '@/lib/time';
-import { PHASE_LABELS, isBreakPhase } from '@/models/timer';
+import { PHASE_LABELS, isBreakPhase, countsAsPomodoro, minimumRecordableSec, POMODORO_COMPLETE_RATIO } from '@/models/timer';
 import { useCategories } from '@/store/categories';
 import { useSettings } from '@/store/settings';
 import { useTimer } from '@/store/timer';
@@ -47,7 +47,12 @@ export default function TimerScreen() {
 
   const accent = category?.colorHex ?? colors.accent;
   const inBreak = phase ? isBreakPhase(phase) : false;
-  const thresholdSec = settings.partialThresholdSec;
+
+  const plannedSec = Math.round((timer.state?.plannedDurationMs ?? 0) / 1000);
+  // Half of the interval is the floor: 5 of 50 minutes must not reach statistics.
+  const minRecordSec = minimumRecordableSec(plannedSec, settings.partialThresholdSec);
+  const pomodoroCounts = countsAsPomodoro(elapsedSec, plannedSec);
+  const pomodoroThresholdSec = Math.ceil(plannedSec * POMODORO_COMPLETE_RATIO);
 
   // Photo brightness decides the text tone: light images get dark text instead
   // of unreadable white-on-white.
@@ -83,9 +88,11 @@ export default function TimerScreen() {
       return;
     }
 
-    if (elapsedSec < thresholdSec) {
+    if (elapsedSec < minRecordSec) {
       void finish(false);
-      showToast('Сессия слишком короткая для записи');
+      showToast(
+        `Слишком короткая сессия — для записи нужно ${formatDuration(minRecordSec)}`
+      );
       return;
     }
 
@@ -95,7 +102,11 @@ export default function TimerScreen() {
   const handleKeepPartial = () => {
     setPartialDialogVisible(false);
     void finish(true);
-    showToast('Время записано в прогрессию');
+    showToast(
+      pomodoroCounts
+        ? 'Время записано, помидор засчитан'
+        : 'Время записано, помидор не засчитан'
+    );
   };
 
   const handleDiscard = () => {
@@ -248,13 +259,23 @@ export default function TimerScreen() {
       <ConfirmDialog
         visible={partialDialogVisible}
         title="Внести время в прогрессию?"
-        message={`Прошло ${formatDuration(elapsedSec)} из ${formatDuration(
-          (timer.state?.plannedDurationMs ?? 0) / 1000
-        )}. Засчитать фактическое время как частичную сессию?`}
+        message={
+          pomodoroCounts
+            ? `Прошло ${formatDuration(elapsedSec)} из ${formatDuration(
+                plannedSec
+              )}. Время запишется, и помидор засчитается в серию — отработано больше ${Math.round(
+                POMODORO_COMPLETE_RATIO * 100
+              )}%.`
+            : `Прошло ${formatDuration(elapsedSec)} из ${formatDuration(
+                plannedSec
+              )}. Время запишется, но помидор не засчитается: для этого нужно отработать ${formatDuration(
+                pomodoroThresholdSec
+              )} (${Math.round(POMODORO_COMPLETE_RATIO * 100)}%).`
+        }
         actions={[
           { label: 'Нет, сбросить', onPress: handleDiscard },
           {
-            label: 'Да, засчитать',
+            label: pomodoroCounts ? 'Засчитать помидор' : 'Записать время',
             variant: 'primary',
             tint: accent,
             onPress: handleKeepPartial,

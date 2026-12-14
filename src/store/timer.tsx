@@ -28,14 +28,15 @@ import { createSession } from '@/models/session';
 import type { Category } from '@/models/category';
 import {
   advancePhase,
+  countsAsPomodoro,
   createIdleTimer,
   currentPomodoroNumber,
   elapsedMsAt,
+  finishFocusEarly,
   isExpired,
   pauseTimer,
   progressAt,
   remainingMsAt,
-  resetCurrentPhase,
   skipBreak as skipBreakState,
   startTimer,
   switchCategory,
@@ -414,9 +415,15 @@ export function TimerProvider({ children }: PropsWithChildren) {
       notificationIdRef.current = null;
       void dismissRunningNotification();
 
+      const time = Date.now();
+      const elapsed = elapsedMsAt(current, time);
+      const plannedSec = Math.round(current.plannedDurationMs / 1000);
+      const elapsedSec = Math.round(elapsed / 1000);
+
+      // An early finish close to the end still earns the pomodoro in the series.
+      const countPomodoro = record && countsAsPomodoro(elapsedSec, plannedSec);
+
       if (current.phase === 'focus' && record) {
-        const time = Date.now();
-        const elapsed = elapsedMsAt(current, time);
         const startedAt = current.phaseStartedAt ?? time - elapsed;
 
         await insertSession(
@@ -424,15 +431,15 @@ export function TimerProvider({ children }: PropsWithChildren) {
             categoryId: current.categoryId,
             startedAt,
             endedAt: time,
-            actualDurationSec: Math.round(elapsed / 1000),
-            plannedDurationSec: Math.round(current.plannedDurationMs / 1000),
+            actualDurationSec: elapsedSec,
+            plannedDurationSec: plannedSec,
             status: 'partial',
             phase: 'focus',
           })
         );
       }
 
-      const next = resetCurrentPhase(current, category);
+      const next = finishFocusEarly(current, category, countPomodoro);
       setState(next);
       setNow(Date.now());
       persist(next);

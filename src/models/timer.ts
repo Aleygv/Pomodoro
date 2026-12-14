@@ -185,6 +185,58 @@ export function resetCurrentPhase(state: TimerState, category: Category): TimerS
   return idleForPhase(state, category, state.phase, state.completedInSeries);
 }
 
+/**
+ * Share of the planned interval that must be worked before a session is worth
+ * recording at all. Without it, five minutes of a fifty-minute pomodoro would
+ * land in the statistics and the calendar.
+ */
+export const PARTIAL_RECORD_RATIO = 0.5;
+
+/**
+ * Share of the planned interval at which an early finish still counts as a
+ * completed pomodoro in the series. 48 of 50 minutes is a full pomodoro for
+ * every practical purpose; 25 of 50 is not.
+ */
+export const POMODORO_COMPLETE_RATIO = 0.85;
+
+/**
+ * Minimum seconds to record a session: the user's absolute floor (spec: 120 s)
+ * or half the interval, whichever is larger.
+ */
+export function minimumRecordableSec(
+  plannedDurationSec: number,
+  absoluteMinimumSec: number
+): number {
+  return Math.max(Math.round(absoluteMinimumSec), Math.round(plannedDurationSec * PARTIAL_RECORD_RATIO));
+}
+
+/** Whether an early finish is close enough to count the pomodoro in the series. */
+export function countsAsPomodoro(elapsedSec: number, plannedDurationSec: number): boolean {
+  if (plannedDurationSec <= 0) {
+    return false;
+  }
+  return elapsedSec >= plannedDurationSec * POMODORO_COMPLETE_RATIO;
+}
+
+/**
+ * Finishing a focus interval early.
+ *
+ * - `countPomodoro` false: back to the start of the same pomodoro, the series
+ *   counter stays where it was.
+ * - `countPomodoro` true: the pomodoro counts, so the timer moves on exactly as
+ *   after a natural completion (short break, or long break on the last one).
+ */
+export function finishFocusEarly(
+  state: TimerState,
+  category: Category,
+  countPomodoro: boolean
+): TimerState {
+  if (state.phase !== 'focus' || !countPomodoro) {
+    return resetCurrentPhase(state, category);
+  }
+  return advancePhase(state, category);
+}
+
 /** Skipping a break returns straight to focus. */
 export function skipBreak(state: TimerState, category: Category): TimerState {
   return idleForPhase(state, category, 'focus', state.completedInSeries);
