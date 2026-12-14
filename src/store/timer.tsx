@@ -22,6 +22,7 @@ import {
   showRunningNotification,
 } from '@/lib/notifications';
 import { registerTimerActionTask } from '@/lib/timerNotificationTask';
+import { useNotificationActions } from '@/hooks/useNotificationActions';
 import { formatTimeOfDay } from '@/lib/time';
 import { createSession } from '@/models/session';
 import type { Category } from '@/models/category';
@@ -451,6 +452,13 @@ export function TimerProvider({ children }: PropsWithChildren) {
   }, [persist]);
 
   const category = resolvedState ? resolveCategory(resolvedState.categoryId) : null;
+
+  // Lock-screen buttons: "Пауза" / "Стоп" arrive as notification responses.
+  useNotificationActions({
+    onPause: pause,
+    onResume: start,
+    onStop: reset,
+  });
 
   const value = useMemo<TimerContextValue>(() => {
     const current = resolvedState;

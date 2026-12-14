@@ -3,13 +3,11 @@ import * as TaskManager from 'expo-task-manager';
 
 import { getCategoryById } from '@/db/repositories/categories';
 import { loadTimerState, saveTimerState } from '@/db/repositories/timerState';
-import {
-  TIMER_ACTION,
-  type TimerAction,
-} from '@/lib/notificationChannels';
+import { TIMER_ACTION, type TimerAction } from '@/lib/notificationChannels';
 import {
   cancelAllTimerNotifications,
   dismissRunningNotification,
+  scheduleIntervalEnd,
   showRunningNotification,
 } from '@/lib/notifications';
 import { PHASE_LABELS, pauseTimer, resetCurrentPhase, startTimer } from '@/models/timer';
@@ -61,19 +59,12 @@ async function handleAction(action: TimerAction): Promise<void> {
 
     const category = await getCategoryById(state.categoryId);
     if (next.targetEndTime) {
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          title: next.phase === 'focus' ? 'Фокус завершён' : 'Перерыв закончился',
-          body: category?.name ?? 'Таймер',
-          sound: 'default',
-          data: { kind: 'interval-end', fireAt: next.targetEndTime },
-        },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DATE,
-          date: new Date(next.targetEndTime),
-          channelId: 'interval-timer',
-        },
-      }).catch(() => undefined);
+      // Reuse the shared scheduler so the channel id and sound stay in one place.
+      await scheduleIntervalEnd({
+        title: next.phase === 'focus' ? 'Фокус завершён' : 'Перерыв закончился',
+        body: category?.name ?? 'Таймер',
+        fireAt: next.targetEndTime,
+      });
 
       await showRunningNotification({
         title: `${category?.name ?? 'Таймер'} · ${PHASE_LABELS[next.phase]}`,

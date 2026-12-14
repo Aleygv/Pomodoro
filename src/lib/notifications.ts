@@ -3,6 +3,7 @@ import {
   AndroidNotificationVisibility,
   SchedulableTriggerInputTypes,
   cancelScheduledNotificationAsync,
+  deleteNotificationChannelAsync,
   dismissNotificationAsync,
   getAllScheduledNotificationsAsync,
   getPermissionsAsync,
@@ -16,6 +17,7 @@ import {
 import { Platform } from 'react-native';
 
 import {
+  LEGACY_TIMER_CHANNEL_IDS,
   NOTIFICATION_KIND,
   TIMER_ACTION,
   TIMER_CATEGORY_ID,
@@ -52,6 +54,13 @@ async function setup(): Promise<boolean> {
     importance: AndroidImportance.HIGH,
     lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
   });
+
+  // Remove channels from older builds so they do not linger in system settings.
+  await Promise.all(
+    LEGACY_TIMER_CHANNEL_IDS.map((id) =>
+      deleteNotificationChannelAsync(id).catch(() => undefined)
+    )
+  );
 
   // Lock-screen buttons: pause, resume and stop the running interval.
   await setNotificationCategoryAsync(TIMER_CATEGORY_ID, [
@@ -108,7 +117,9 @@ export async function scheduleIntervalEnd(args: ScheduleArgs): Promise<string | 
       content: {
         title: args.title,
         body: args.body,
-        sound: 'default',
+        // `true` means "play the system notification sound"; a string would be
+        // treated as a filename in res/raw.
+        sound: true,
         data: { kind: NOTIFICATION_KIND.intervalEnd, fireAt: args.fireAt },
       },
       trigger: {
@@ -187,8 +198,9 @@ export async function showRunningNotification(args: RunningNotificationArgs): Pr
           paused: args.paused,
         },
       },
-      // Immediate, but not intrusive: no sound, only the ongoing card.
-      trigger: null,
+      // `channelId` on the trigger routes the immediate notification into our
+      // own channel instead of Expo's "Miscellaneous" fallback.
+      trigger: { channelId: TIMER_CHANNEL_ID },
     });
   } catch {
     runningNotificationId = null;
