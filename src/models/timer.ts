@@ -242,6 +242,17 @@ export function skipBreak(state: TimerState, category: Category): TimerState {
   return idleForPhase(state, category, 'focus', state.completedInSeries);
 }
 
+/**
+ * Starts a brand-new series from the first pomodoro.
+ *
+ * Unlike skipping a single pomodoro, this is honest: the counter goes back to
+ * zero, so nothing is gained. Useful after a long interruption (lunch, a
+ * meeting) when the remaining pomodoros of the old series no longer make sense.
+ */
+export function resetSeries(state: TimerState, category: Category): TimerState {
+  return idleForPhase(state, category, 'focus', 0);
+}
+
 /** Guards against a category being deleted while its timer was persisted. */
 export function isTimerCompatible(state: TimerState, category: Category | null): boolean {
   return !!category && state.categoryId === category.id;

@@ -37,6 +37,7 @@ import {
   pauseTimer,
   progressAt,
   remainingMsAt,
+  resetSeries as resetSeriesState,
   skipBreak as skipBreakState,
   startTimer,
   switchCategory,
@@ -71,6 +72,8 @@ type TimerContextValue = {
   skipBreak: () => void;
   /** Drops the current timer and returns to a fresh pomodoro. */
   reset: () => void;
+  /** Restarts the series from the first pomodoro. */
+  resetSeries: () => void;
 };
 
 const TimerContext = createContext<TimerContextValue | null>(null);
@@ -458,6 +461,21 @@ export function TimerProvider({ children }: PropsWithChildren) {
     void dismissRunningNotification();
   }, [persist]);
 
+  const resetSeries = useCallback(() => {
+    const current = stateRef.current;
+    const category = categoryRef.current;
+    if (!current || !category) {
+      return;
+    }
+    const next = resetSeriesState(current, category);
+    setState(next);
+    setNow(Date.now());
+    persist(next);
+    void cancelScheduled(notificationIdRef.current);
+    notificationIdRef.current = null;
+    void dismissRunningNotification();
+  }, [persist]);
+
   const category = resolvedState ? resolveCategory(resolvedState.categoryId) : null;
 
   // Lock-screen buttons: "Пауза" / "Стоп" arrive as notification responses.
@@ -492,8 +510,21 @@ export function TimerProvider({ children }: PropsWithChildren) {
       finish,
       skipBreak,
       reset,
+      resetSeries,
     };
-  }, [category, finish, now, pause, ready, reset, resolvedState, selectCategory, skipBreak, start]);
+  }, [
+    category,
+    finish,
+    now,
+    pause,
+    ready,
+    reset,
+    resetSeries,
+    resolvedState,
+    selectCategory,
+    skipBreak,
+    start,
+  ]);
 
   return <TimerContext.Provider value={value}>{children}</TimerContext.Provider>;
 }

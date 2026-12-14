@@ -26,6 +26,7 @@ export default function TimerScreen() {
   const { showToast } = useToast();
   const timer = useTimer();
   const [partialDialogVisible, setPartialDialogVisible] = useState(false);
+  const [resetSeriesDialogVisible, setResetSeriesDialogVisible] = useState(false);
 
   const {
     category,
@@ -43,6 +44,7 @@ export default function TimerScreen() {
     selectCategory,
     finish,
     skipBreak,
+    resetSeries,
   } = timer;
 
   const accent = category?.colorHex ?? colors.accent;
@@ -53,6 +55,8 @@ export default function TimerScreen() {
   const minRecordSec = minimumRecordableSec(plannedSec, settings.partialThresholdSec);
   const pomodoroCounts = countsAsPomodoro(elapsedSec, plannedSec);
   const pomodoroThresholdSec = Math.ceil(plannedSec * POMODORO_COMPLETE_RATIO);
+  // Only meaningful once at least one pomodoro is done or the series moved on.
+  const canResetSeries = (timer.state?.completedInSeries ?? 0) > 0;
 
   // Photo brightness decides the text tone: light images get dark text instead
   // of unreadable white-on-white.
@@ -113,6 +117,12 @@ export default function TimerScreen() {
     setPartialDialogVisible(false);
     void finish(false);
     showToast('Сессия сброшена');
+  };
+
+  const handleResetSeries = () => {
+    setResetSeriesDialogVisible(false);
+    resetSeries();
+    showToast('Серия начата заново');
   };
 
   return (
@@ -251,6 +261,23 @@ export default function TimerScreen() {
               ) : (
                 <View style={styles.secondaryPlaceholder} />
               )}
+
+              {canResetSeries ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Сбросить серию"
+                  onPress={() => {
+                    tapFeedback(settings.hapticsEnabled);
+                    setResetSeriesDialogVisible(true);
+                  }}
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.resetSeriesButton, pressed && styles.pressed]}>
+                  <Ionicons name="refresh" size={13} color={surface.textTertiary} />
+                  <Text style={[styles.resetSeriesLabel, { color: surface.textTertiary }]}>
+                    Сбросить серию
+                  </Text>
+                </Pressable>
+              ) : null}
             </View>
           </>
         )}
@@ -282,6 +309,28 @@ export default function TimerScreen() {
           },
         ]}
         onDismiss={() => setPartialDialogVisible(false)}
+      />
+
+      <ConfirmDialog
+        visible={resetSeriesDialogVisible}
+        title="Начать серию заново?"
+        message={
+          isActive && elapsedSec > 0
+            ? `Текущий помидор (${formatDuration(
+                elapsedSec
+              )}) не запишется в статистику, счётчик вернётся к первому помидору из ${pomodoroTotal}.`
+            : `Счётчик вернётся к первому помидору из ${pomodoroTotal}. Уже закрытые помидоры останутся в истории.`
+        }
+        actions={[
+          { label: 'Отмена', onPress: () => setResetSeriesDialogVisible(false) },
+          {
+            label: 'Сбросить серию',
+            variant: 'primary',
+            tint: accent,
+            onPress: handleResetSeries,
+          },
+        ]}
+        onDismiss={() => setResetSeriesDialogVisible(false)}
       />
     </View>
   );
@@ -381,6 +430,17 @@ const styles = StyleSheet.create({
   secondaryLabel: {
     ...typography.body,
     color: colors.textSecondary,
+  },
+  resetSeriesButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+  },
+  resetSeriesLabel: {
+    ...typography.caption,
+    fontSize: 12,
   },
   secondaryPlaceholder: {
     height: 36,

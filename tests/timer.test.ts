@@ -18,6 +18,7 @@ import {
   progressAt,
   remainingMsAt,
   resetCurrentPhase,
+  resetSeries,
   skipBreak,
   startTimer,
   switchCategory,
@@ -270,6 +271,35 @@ test('a counted pomodoro without a long break restarts the series', () => {
   const noLongBreak = makeCategory({ longBreakMin: null });
   const timer = { ...startTimer(createIdleTimer(noLongBreak), 0), completedInSeries: 3 };
   const next = finishFocusEarly(timer, noLongBreak, true);
+  assert.equal(next.phase, 'focus');
+  assert.equal(next.completedInSeries, 0);
+});
+
+// --- Series reset ------------------------------------------------------------
+
+test('resetting the series goes back to the first pomodoro', () => {
+  const timer = { ...createIdleTimer(category), completedInSeries: 3 };
+  const next = resetSeries(timer, category);
+
+  assert.equal(next.phase, 'focus');
+  assert.equal(next.completedInSeries, 0);
+  assert.equal(next.status, 'idle');
+  assert.equal(next.remainingMs, 25 * MIN);
+  assert.equal(currentPomodoroNumber(next, category), 1);
+});
+
+test('resetting the series stops a running timer', () => {
+  const timer = { ...startTimer(createIdleTimer(category), 0), completedInSeries: 2 };
+  const next = resetSeries(timer, category);
+
+  assert.equal(next.status, 'idle');
+  assert.equal(next.targetEndTime, null);
+  assert.equal(next.remainingMs, 25 * MIN);
+});
+
+test('resetting the series clears a long-break phase', () => {
+  const timer = { ...createIdleTimer(category), phase: 'long_break' as const, completedInSeries: 4 };
+  const next = resetSeries(timer, category);
   assert.equal(next.phase, 'focus');
   assert.equal(next.completedInSeries, 0);
 });
