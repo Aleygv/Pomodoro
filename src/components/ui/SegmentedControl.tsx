@@ -1,7 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { selectionFeedback } from '@/lib/feedback';
-import { colors, radius, spacing, typography } from '@/theme';
+import { radius, spacing, typography } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useThemedStyles } from '@/theme/ThemeProvider';
 
 export type SegmentedOption<T extends string> = {
   value: T;
@@ -22,6 +24,8 @@ export function SegmentedControl<T extends string>({
   onChange,
   hapticsEnabled = true,
 }: SegmentedControlProps<T>) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View style={styles.container} accessibilityRole="tablist">
       {options.map((option) => {
@@ -50,34 +54,35 @@ export function SegmentedControl<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    padding: 3,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceSunken,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
-  },
-  segment: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
-  },
-  segmentActive: {
-    backgroundColor: colors.surfaceElevated,
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  label: {
-    ...typography.caption,
-    fontWeight: '600',
-    color: colors.textTertiary,
-  },
-  labelActive: {
-    color: colors.textPrimary,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flexDirection: 'row',
+      padding: 3,
+      borderRadius: radius.pill,
+      backgroundColor: colors.surfaceSunken,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.hairline,
+    },
+    segment: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: spacing.sm,
+      borderRadius: radius.pill,
+    },
+    segmentActive: {
+      backgroundColor: colors.surfaceElevated,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    label: {
+      ...typography.caption,
+      fontWeight: '600',
+      color: colors.textTertiary,
+    },
+    labelActive: {
+      color: colors.textPrimary,
+    },
+  });

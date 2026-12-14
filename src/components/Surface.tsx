@@ -1,26 +1,31 @@
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { PropsWithChildren } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme';
+import { spacing } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useThemedStyles } from '@/theme/ThemeProvider';
 
 type SurfaceProps = PropsWithChildren<{
   style?: StyleProp<ViewStyle>;
   padded?: boolean;
 }>;
 
-/** Raised block on top of the OLED background. */
+/** Raised block on top of the background. */
 export function Surface({ children, style, padded = true }: SurfaceProps) {
+  const styles = useThemedStyles(createStyles);
+
   return <View style={[styles.surface, padded && styles.padded, style]}>{children}</View>;
 }
 
-const styles = StyleSheet.create({
-  surface: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
-  },
-  padded: {
-    padding: spacing.lg,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    surface: {
+      backgroundColor: colors.surface,
+      borderRadius: colors.cardRadius,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.hairline,
+    },
+    padded: {
+      padding: spacing.lg,
+    },
+  });

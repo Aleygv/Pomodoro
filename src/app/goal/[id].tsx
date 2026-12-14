@@ -34,7 +34,9 @@ import {
 import { useCategories } from '@/store/categories';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
-import { colors, radius, spacing, typography, withAlpha } from '@/theme';
+import { radius, spacing, typography, withAlpha } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 
 type DialogState =
   | { kind: 'none' }
@@ -52,6 +54,8 @@ const DEADLINE_PRESETS = [
 const HOUR_PRESETS = [10, 25, 50, 100] as const;
 
 export default function GoalFormScreen() {
+  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const isNew = !id || id === 'new';
 
@@ -214,7 +218,7 @@ export default function GoalFormScreen() {
           onPress={() => goBack('/goals')}
           hitSlop={8}
           style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-          <Ionicons name="close" size={22} color={colors.textPrimary} />
+          <Ionicons name="close" size={22} color={theme.textPrimary} />
         </Pressable>
         <Text style={styles.headerTitle}>{isNew ? 'Новая цель' : 'Цель'}</Text>
         <View style={styles.headerButton} />
@@ -245,7 +249,7 @@ export default function GoalFormScreen() {
                     styles.fill,
                     {
                       width: `${Math.max(2, Math.round(existing.ratio * 100))}%`,
-                      backgroundColor: isCompleted ? colors.success : existing.categoryColorHex,
+                      backgroundColor: isCompleted ? theme.success : existing.categoryColorHex,
                     },
                   ]}
                 />
@@ -313,7 +317,7 @@ export default function GoalFormScreen() {
                         {category.name}
                       </Text>
                       {isSelected ? (
-                        <Ionicons name="checkmark" size={18} color={colors.textPrimary} />
+                        <Ionicons name="checkmark" size={18} color={theme.textPrimary} />
                       ) : null}
                     </Pressable>
                   );
@@ -378,12 +382,12 @@ export default function GoalFormScreen() {
                   setPickerVisible(true);
                 }}
                 style={({ pressed }) => [styles.deadlineRow, pressed && styles.pressed]}>
-                <Ionicons name="calendar-outline" size={20} color={colors.textPrimary} />
+                <Ionicons name="calendar-outline" size={20} color={theme.textPrimary} />
                 <View style={styles.deadlineText}>
                   <Text style={styles.deadlineValue}>{formatDayTitleWithYear(deadlineKey)}</Text>
                   <Text style={styles.mutedText}>Нажмите, чтобы изменить</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+                <Ionicons name="chevron-forward" size={16} color={theme.textTertiary} />
               </Pressable>
 
               <View style={styles.presetRow}>
@@ -417,7 +421,7 @@ export default function GoalFormScreen() {
           <Button
             label={saving ? 'Сохранение…' : 'Сохранить'}
             variant="primary"
-            tint={existing?.categoryColorHex ?? colors.accent}
+            tint={existing?.categoryColorHex ?? theme.accent}
             onPress={() => void handleSave()}
             disabled={saving}
             hapticsEnabled={settings.hapticsEnabled}
@@ -500,7 +504,8 @@ export default function GoalFormScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: colors.background,

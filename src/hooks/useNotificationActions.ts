@@ -1,7 +1,7 @@
-import { getLastNotificationResponse, addNotificationResponseReceivedListener } from 'expo-notifications';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 
-import { TIMER_ACTION, type TimerAction } from '@/lib/notificationChannels';
+import { TIMER_ACTION, isNotificationsSupported, type TimerAction } from '@/lib/notificationChannels';
 
 function isTimerAction(value: string | undefined): value is TimerAction {
   return (
@@ -18,6 +18,9 @@ function isTimerAction(value: string | undefined): value is TimerAction {
  * response event, so handling it here covers foreground, background and cold
  * start. The headless task in `timerNotificationTask` stays as a fallback for
  * builds where the background receiver is registered.
+ *
+ * On web the whole module is a no-op: `getLastNotificationResponse` throws
+ * `UnavailabilityError` there instead of resolving to null.
  */
 export function useNotificationActions(handlers: {
   onPause: () => void;
@@ -27,31 +30,49 @@ export function useNotificationActions(handlers: {
   const { onPause, onResume, onStop } = handlers;
 
   useEffect(() => {
-    const apply = (actionIdentifier: string | undefined) => {
-      if (!isTimerAction(actionIdentifier)) {
-        return;
-      }
-      if (actionIdentifier === TIMER_ACTION.pause) {
-        onPause();
-      } else if (actionIdentifier === TIMER_ACTION.resume) {
-        onResume();
-      } else {
-        onStop();
-      }
-    };
-
-    // Cold start: the app may have been launched by the action itself.
-    const last = getLastNotificationResponse();
-    if (last) {
-      apply(last.actionIdentifier);
+    if (!isNotificationsSupported()) {
+      return;
     }
 
-    const subscription = addNotificationResponseReceivedListener((response) => {
-      apply(response.actionIdentifier);
-    });
+    let cleanup: (() => void) | undefined;
+
+    void (async () => {
+      const Notifications = await import('expo-notifications');
+
+      const apply = (actionIdentifier: string | undefined) => {
+        if (!isTimerAction(actionIdentifier)) {
+          return;
+        }
+        if (actionIdentifier === TIMER_ACTION.pause) {
+          onPause();
+        } else if (actionIdentifier === TIMER_ACTION.resume) {
+          onResume();
+        } else {
+          onStop();
+        }
+      };
+
+      // Cold start: the app may have been launched by the action itself.
+      try {
+        const last = Notifications.getLastNotificationResponse();
+        if (last) {
+          apply(last.actionIdentifier);
+        }
+      } catch {
+        // Not available on this platform or in this build.
+      }
+
+      const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+        apply(response.actionIdentifier);
+      });
+      cleanup = () => subscription.remove();
+    })();
 
     return () => {
-      subscription.remove();
+      cleanup?.();
     };
   }, [onPause, onResume, onStop]);
 }
+
+/** Exported for tests and for callers that need the same guard. */
+export const notificationsSupportedOnPlatform = Platform.OS !== 'web';

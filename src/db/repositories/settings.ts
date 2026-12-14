@@ -1,5 +1,6 @@
 import { getDatabase } from '@/db/database';
 import { DEFAULT_SETTINGS, type AppSettings } from '@/models/settings';
+import { THEME_IDS, type ThemeId } from '@/theme/palettes';
 
 type SettingKey = keyof AppSettings;
 
@@ -9,6 +10,8 @@ const SETTING_KEYS: readonly SettingKey[] = [
   'partialThresholdSec',
   'lastSelectedCategoryId',
   'onboardingCompleted',
+  'themeId',
+  'cyberThemeUnlocked',
 ];
 
 function isSettingKey(key: string): key is SettingKey {
@@ -40,6 +43,14 @@ function applySetting(settings: AppSettings, key: SettingKey, rawValue: string):
       break;
     case 'onboardingCompleted':
       if (typeof value === 'boolean') settings.onboardingCompleted = value;
+      break;
+    case 'themeId':
+      if (typeof value === 'string' && (THEME_IDS as readonly string[]).includes(value)) {
+        settings.themeId = value as ThemeId;
+      }
+      break;
+    case 'cyberThemeUnlocked':
+      if (typeof value === 'boolean') settings.cyberThemeUnlocked = value;
       break;
   }
 }

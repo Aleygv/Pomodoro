@@ -2,15 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { selectionFeedback } from '@/lib/feedback';
-import {
-  categoryPalette,
-  colors,
-  normalizeHexColor,
-  radius,
-  spacing,
-  typography,
-  withAlpha,
-} from '@/theme';
+import { categoryPalette, normalizeHexColor, radius, spacing, typography, withAlpha } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useThemedStyles } from '@/theme/ThemeProvider';
 
 type ColorPaletteFieldProps = {
   label: string;
@@ -25,6 +19,7 @@ export function ColorPaletteField({
   onChange,
   hapticsEnabled = true,
 }: ColorPaletteFieldProps) {
+  const styles = useThemedStyles(createStyles);
   const selected = normalizeHexColor(value);
 
   return (
@@ -49,9 +44,7 @@ export function ColorPaletteField({
                 pressed && styles.pressed,
               ]}>
               <View style={[styles.swatch, { backgroundColor: color }]}>
-                {isSelected ? (
-                  <Ionicons name="checkmark" size={16} color="#08080A" />
-                ) : null}
+                {isSelected ? <Ionicons name="checkmark" size={16} color="#08080A" /> : null}
               </View>
             </Pressable>
           );
@@ -64,43 +57,44 @@ export function ColorPaletteField({
 
 const SWATCH_SIZE = 44;
 
-const styles = StyleSheet.create({
-  container: {
-    gap: spacing.sm,
-  },
-  label: {
-    ...typography.label,
-    color: colors.textTertiary,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  swatchWrap: {
-    width: SWATCH_SIZE + 8,
-    height: SWATCH_SIZE + 8,
-    borderRadius: radius.pill,
-    borderWidth: 2,
-    borderColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  swatch: {
-    width: SWATCH_SIZE,
-    height: SWATCH_SIZE,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: withAlpha('#FFFFFF', 0.12),
-  },
-  hint: {
-    ...typography.caption,
-    color: colors.textTertiary,
-    fontVariant: ['tabular-nums'],
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      gap: spacing.sm,
+    },
+    label: {
+      ...typography.label,
+      color: colors.textTertiary,
+    },
+    grid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing.sm,
+    },
+    swatchWrap: {
+      width: SWATCH_SIZE + 8,
+      height: SWATCH_SIZE + 8,
+      borderRadius: radius.pill,
+      borderWidth: 2,
+      borderColor: 'transparent',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    swatch: {
+      width: SWATCH_SIZE,
+      height: SWATCH_SIZE,
+      borderRadius: radius.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: withAlpha('#FFFFFF', 0.12),
+    },
+    hint: {
+      ...typography.caption,
+      color: colors.textTertiary,
+      fontVariant: ['tabular-nums'],
+    },
+  });

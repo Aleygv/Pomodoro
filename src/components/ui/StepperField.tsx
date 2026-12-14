@@ -2,7 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { tapFeedback } from '@/lib/feedback';
-import { colors, radius, spacing, typography } from '@/theme';
+import { radius, spacing, typography } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 
 type StepperFieldProps = {
   label: string;
@@ -32,6 +34,7 @@ export function StepperField({
   hapticsEnabled = true,
   disabled = false,
 }: StepperFieldProps) {
+  const styles = useThemedStyles(createStyles);
   const canDecrease = !disabled && value - step >= min;
   const canIncrease = !disabled && value + step <= max;
 
@@ -83,6 +86,9 @@ function StepButton({
   disabled: boolean;
   accessibilityLabel: string;
 }) {
+  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -99,79 +105,80 @@ function StepButton({
       <Ionicons
         name={icon}
         size={18}
-        color={disabled ? colors.textTertiary : colors.textPrimary}
+        color={disabled ? theme.textTertiary : theme.textPrimary}
       />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    gap: spacing.xs,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    minHeight: 56,
-  },
-  textBlock: {
-    flex: 1,
-    gap: 2,
-  },
-  label: {
-    ...typography.body,
-    color: colors.textPrimary,
-  },
-  helper: {
-    ...typography.caption,
-    color: colors.textTertiary,
-  },
-  controls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  stepButton: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
-  },
-  stepButtonPressed: {
-    backgroundColor: colors.surface,
-    opacity: 0.8,
-  },
-  stepButtonDisabled: {
-    opacity: 0.35,
-  },
-  valueBox: {
-    minWidth: 62,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: 3,
-  },
-  value: {
-    ...typography.bodyStrong,
-    color: colors.textPrimary,
-    fontVariant: ['tabular-nums'],
-    fontSize: 17,
-  },
-  unit: {
-    ...typography.caption,
-    color: colors.textTertiary,
-  },
-  dimmed: {
-    color: colors.textTertiary,
-  },
-  error: {
-    ...typography.caption,
-    color: colors.danger,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      gap: spacing.xs,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.md,
+      minHeight: 56,
+    },
+    textBlock: {
+      flex: 1,
+      gap: 2,
+    },
+    label: {
+      ...typography.body,
+      color: colors.textPrimary,
+    },
+    helper: {
+      ...typography.caption,
+      color: colors.textTertiary,
+    },
+    controls: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    stepButton: {
+      width: 40,
+      height: 40,
+      borderRadius: radius.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.surfaceElevated,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.hairline,
+    },
+    stepButtonPressed: {
+      backgroundColor: colors.surface,
+      opacity: 0.8,
+    },
+    stepButtonDisabled: {
+      opacity: 0.35,
+    },
+    valueBox: {
+      minWidth: 62,
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexDirection: 'row',
+      gap: 3,
+    },
+    value: {
+      ...typography.bodyStrong,
+      color: colors.textPrimary,
+      fontVariant: ['tabular-nums'],
+      fontSize: 17,
+    },
+    unit: {
+      ...typography.caption,
+      color: colors.textTertiary,
+    },
+    dimmed: {
+      color: colors.textTertiary,
+    },
+    error: {
+      ...typography.caption,
+      color: colors.danger,
+    },
+  });

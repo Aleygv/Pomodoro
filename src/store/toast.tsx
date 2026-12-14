@@ -3,7 +3,9 @@ import type { PropsWithChildren } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, radius, spacing, typography } from '@/theme';
+import { radius, spacing, typography } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useThemedStyles } from '@/theme/ThemeProvider';
 
 type ToastContextValue = {
   showToast: (message: string) => void;
@@ -15,6 +17,7 @@ const VISIBLE_MS = 2600;
 
 /** Lightweight bottom notification, used instead of native toasts/alerts. */
 export function ToastProvider({ children }: PropsWithChildren) {
+  const styles = useThemedStyles(createStyles);
   const [message, setMessage] = useState<string | null>(null);
   const [opacity] = useState(() => new Animated.Value(0));
   const [translateY] = useState(() => new Animated.Value(16));
@@ -82,26 +85,27 @@ export function useToast(): ToastContextValue {
   return context;
 }
 
-const styles = StyleSheet.create({
-  host: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    paddingHorizontal: spacing.xl,
-  },
-  toast: {
-    maxWidth: 420,
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairlineStrong,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-  },
-  text: {
-    ...typography.caption,
-    color: colors.textPrimary,
-    textAlign: 'center',
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    host: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      alignItems: 'center',
+      paddingHorizontal: spacing.xl,
+    },
+    toast: {
+      maxWidth: 420,
+      backgroundColor: colors.surfaceElevated,
+      borderRadius: radius.pill,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.hairlineStrong,
+      paddingHorizontal: spacing.xl,
+      paddingVertical: spacing.md,
+    },
+    text: {
+      ...typography.caption,
+      color: colors.textPrimary,
+      textAlign: 'center',
+    },
+  });

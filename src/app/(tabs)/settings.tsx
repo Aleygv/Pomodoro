@@ -2,9 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CategoryCard } from '@/components/CategoryCard';
+import { CyberQuiz } from '@/components/CyberQuiz';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -19,7 +20,9 @@ import { pluralize } from '@/lib/time';
 import { useCategories } from '@/store/categories';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
-import { colors, radius, spacing, typography } from '@/theme';
+import { radius, spacing, typography } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 
 type DialogState =
   | { kind: 'none' }
@@ -27,6 +30,7 @@ type DialogState =
   | { kind: 'error'; title: string; message: string };
 
 export default function SettingsScreen() {
+  const styles = useThemedStyles(createStyles);
   const { categories, loading, error, refresh: refreshCategories } = useCategories();
   const { settings, update, reload: reloadSettings } = useSettings();
   const { showToast } = useToast();
@@ -34,6 +38,7 @@ export default function SettingsScreen() {
 
   const [busy, setBusy] = useState<'export' | 'import' | null>(null);
   const [dialog, setDialog] = useState<DialogState>({ kind: 'none' });
+  const [quizVisible, setQuizVisible] = useState(false);
 
   const openCategory = (id: string) => {
     tapFeedback(settings.hapticsEnabled);
@@ -129,6 +134,49 @@ export default function SettingsScreen() {
                   onPress={() => openCategory(category.id)}
                 />
               ))
+            )}
+          </View>
+        </View>
+
+        <View>
+          <SectionHeader title="Оформление" />
+          <View style={styles.panel}>
+            {settings.cyberThemeUnlocked ? (
+              <>
+                <View style={styles.themeRow}>
+                  <Text style={styles.themeLabel}>Тема приложения</Text>
+                  <Text style={styles.mutedText}>Выберите оформление</Text>
+                </View>
+                <View style={styles.themeOptions}>
+                  <ThemeOption
+                    label="True OLED"
+                    description="Чистый чёрный, минимум цвета"
+                    selected={settings.themeId === 'oled'}
+                    onPress={() => void update({ themeId: 'oled' })}
+                  />
+                  <ThemeOption
+                    label="Cyberpunk 2077"
+                    description="Night City, неон и HUD"
+                    selected={settings.themeId === 'cyberpunk'}
+                    onPress={() => void update({ themeId: 'cyberpunk' })}
+                  />
+                </View>
+              </>
+            ) : (
+              <>
+                <DataAction
+                  icon="sparkles-outline"
+                  title="Кибер-викторина"
+                  subtitle="Ответьте на вопросы по лору — откроется скрытая тема"
+                  onPress={() => {
+                    tapFeedback(settings.hapticsEnabled);
+                    setQuizVisible(true);
+                  }}
+                />
+                <Text style={styles.secretHint}>
+                  Пасхалка. Пройдите викторину без ошибок, чтобы разблокировать тему оформления.
+                </Text>
+              </>
             )}
           </View>
         </View>
@@ -243,14 +291,58 @@ export default function SettingsScreen() {
         actions={[{ label: 'Понятно', onPress: () => setDialog({ kind: 'none' }) }]}
         onDismiss={() => setDialog({ kind: 'none' })}
       />
+
+      <Modal
+        visible={quizVisible}
+        animationType="slide"
+        presentationStyle="fullScreen"
+        onRequestClose={() => setQuizVisible(false)}>
+        <CyberQuiz onClose={() => setQuizVisible(false)} />
+      </Modal>
     </Screen>
   );
 }
 
+function ThemeOption({
+  label,
+  description,
+  selected,
+  onPress,
+}: {
+  label: string;
+  description: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
+
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.themeOption,
+        selected && styles.themeOptionSelected,
+        pressed && styles.pressed,
+      ]}>
+      <View style={styles.themeOptionText}>
+        <Text style={styles.themeOptionLabel}>{label}</Text>
+        <Text style={styles.mutedText}>{description}</Text>
+      </View>
+      {selected ? <Ionicons name="checkmark" size={18} color={theme.accent} /> : null}
+    </Pressable>
+  );
+}
+
 function AddButton({ onPress }: { onPress: () => void }) {
+  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.addButtonWrap}>
-      <Ionicons name="add" size={16} color={colors.textPrimary} />
+      <Ionicons name="add" size={16} color={theme.textPrimary} />
       <Text
         accessibilityRole="button"
         accessibilityLabel="Добавить категорию"
@@ -269,12 +361,14 @@ function DataAction({
   onPress,
   disabled,
 }: {
-  icon: 'arrow-up-circle-outline' | 'arrow-down-circle-outline';
+  icon: 'arrow-up-circle-outline' | 'arrow-down-circle-outline' | 'sparkles-outline';
   title: string;
   subtitle: string;
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -283,17 +377,18 @@ function DataAction({
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [styles.actionRow, pressed && !disabled && styles.pressed]}>
-      <Ionicons name={icon} size={22} color={disabled ? colors.textTertiary : colors.textPrimary} />
+      <Ionicons name={icon} size={22} color={disabled ? theme.textTertiary : theme.textPrimary} />
       <View style={styles.actionText}>
-        <Text style={[styles.actionTitle, disabled && { color: colors.textTertiary }]}>{title}</Text>
+        <Text style={[styles.actionTitle, disabled && { color: theme.textTertiary }]}>{title}</Text>
         <Text style={styles.mutedText}>{subtitle}</Text>
       </View>
-      <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+      <Ionicons name="chevron-forward" size={16} color={theme.textTertiary} />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
   scrollContent: {
     gap: spacing.xxl,
     paddingBottom: spacing.xxxl,
@@ -380,6 +475,46 @@ const styles = StyleSheet.create({
     ...typography.caption,
     lineHeight: 19,
     color: colors.textSecondary,
+  },
+  themeRow: {
+    gap: 2,
+  },
+  themeLabel: {
+    ...typography.body,
+    color: colors.textPrimary,
+  },
+  themeOptions: {
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  themeOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: colors.buttonRadius,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairlineStrong,
+    backgroundColor: colors.surfaceSunken,
+  },
+  themeOptionSelected: {
+    borderColor: colors.accent,
+    backgroundColor: colors.surfaceElevated,
+  },
+  themeOptionText: {
+    flex: 1,
+    gap: 2,
+  },
+  themeOptionLabel: {
+    ...typography.bodyStrong,
+    color: colors.textPrimary,
+  },
+  secretHint: {
+    ...typography.caption,
+    color: colors.textTertiary,
+    lineHeight: 18,
   },
   about: {
     gap: spacing.xs,

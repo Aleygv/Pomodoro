@@ -185,6 +185,14 @@ function parseSettings(value: unknown): AppSettings {
       typeof value.onboardingCompleted === 'boolean'
         ? value.onboardingCompleted
         : DEFAULT_SETTINGS.onboardingCompleted,
+    themeId:
+      value.themeId === 'oled' || value.themeId === 'cyberpunk'
+        ? value.themeId
+        : DEFAULT_SETTINGS.themeId,
+    cyberThemeUnlocked:
+      typeof value.cyberThemeUnlocked === 'boolean'
+        ? value.cyberThemeUnlocked
+        : DEFAULT_SETTINGS.cyberThemeUnlocked,
   };
 }
 

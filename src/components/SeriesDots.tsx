@@ -1,6 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 
 type SeriesDotsProps = {
   total: number;
@@ -18,8 +20,12 @@ export function SeriesDots({
   completed,
   color,
   activeIndex,
-  emptyColor = colors.hairlineStrong,
+  emptyColor,
 }: SeriesDotsProps) {
+  const colors = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const pendingColor = emptyColor ?? colors.hairlineStrong;
+
   const count = Math.max(1, Math.min(total, 10));
   return (
     <View style={styles.row}>
@@ -33,7 +39,7 @@ export function SeriesDots({
               styles.dot,
               isDone && { backgroundColor: color, borderColor: color },
               isActive && { borderColor: color, backgroundColor: 'transparent' },
-              !isDone && !isActive && { borderColor: emptyColor },
+              !isDone && !isActive && { borderColor: pendingColor },
             ]}
           />
         );
@@ -42,17 +48,18 @@ export function SeriesDots({
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    backgroundColor: 'transparent',
-  },
-});
+const createStyles = (_colors: Palette) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    dot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      borderWidth: 1.5,
+      backgroundColor: 'transparent',
+    },
+  });

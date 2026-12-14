@@ -1,7 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { CategoryTotal } from '@/db/repositories/sessions';
-import { colors, radius, typography, withAlpha } from '@/theme';
+import { typography, withAlpha } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 
 type DayCellProps = {
   dayNumber: number;
@@ -26,9 +28,11 @@ export function DayCell({
   totals,
   onPress,
 }: DayCellProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
   const hasActivity = totals.length > 0;
   const dominant = totals[0]?.colorHex ?? null;
-  const ringColor = isSelected ? (dominant ?? colors.textPrimary) : 'transparent';
+  const ringColor = isSelected ? (dominant ?? theme.textPrimary) : 'transparent';
 
   return (
     <Pressable
@@ -45,7 +49,7 @@ export function DayCell({
         style={[
           styles.day,
           !inMonth && styles.dayMuted,
-          isToday && { color: dominant ?? colors.textPrimary, fontWeight: '700' },
+          isToday && { color: dominant ?? theme.textPrimary, fontWeight: '700' },
         ]}>
         {dayNumber}
       </Text>
@@ -68,43 +72,44 @@ export function DayCell({
 
 const CELL_HEIGHT = 54;
 
-const styles = StyleSheet.create({
-  cell: {
-    flexBasis: '14.2857%',
-    height: CELL_HEIGHT,
-    paddingHorizontal: 5,
-    paddingVertical: 7,
-    marginVertical: 2,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    justifyContent: 'space-between',
-    backgroundColor: colors.surfaceSunken,
-  },
-  cellSelected: {
-    backgroundColor: colors.surfaceElevated,
-  },
-  pressed: {
-    opacity: 0.65,
-  },
-  day: {
-    ...typography.caption,
-    fontWeight: '500',
-    color: colors.textPrimary,
-    fontVariant: ['tabular-nums'],
-    textAlign: 'center',
-  },
-  dayMuted: {
-    color: colors.textTertiary,
-    opacity: 0.55,
-  },
-  bar: {
-    flexDirection: 'row',
-    height: 4,
-    borderRadius: 2,
-    overflow: 'hidden',
-    backgroundColor: withAlpha('#FFFFFF', 0.04),
-  },
-  barEmpty: {
-    height: 4,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    cell: {
+      flexBasis: '14.2857%',
+      height: CELL_HEIGHT,
+      paddingHorizontal: 5,
+      paddingVertical: 7,
+      marginVertical: 2,
+      borderRadius: colors.cardRadius * 0.6,
+      borderWidth: 1.5,
+      justifyContent: 'space-between',
+      backgroundColor: colors.surfaceSunken,
+    },
+    cellSelected: {
+      backgroundColor: colors.surfaceElevated,
+    },
+    pressed: {
+      opacity: 0.65,
+    },
+    day: {
+      ...typography.caption,
+      fontWeight: '500',
+      color: colors.textPrimary,
+      fontVariant: ['tabular-nums'],
+      textAlign: 'center',
+    },
+    dayMuted: {
+      color: colors.textTertiary,
+      opacity: 0.55,
+    },
+    bar: {
+      flexDirection: 'row',
+      height: 4,
+      borderRadius: 2,
+      overflow: 'hidden',
+      backgroundColor: withAlpha('#FFFFFF', 0.04),
+    },
+    barEmpty: {
+      height: 4,
+    },
+  });

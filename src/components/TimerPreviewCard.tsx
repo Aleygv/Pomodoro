@@ -2,8 +2,10 @@ import { Image } from 'expo-image';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { formatClock } from '@/lib/time';
-import { colors, radius, spacing, typography } from '@/theme';
+import { spacing, typography } from '@/theme';
 import { resolveSurface } from '@/theme/contrast';
+import type { Palette } from '@/theme/palettes';
+import { useThemedStyles } from '@/theme/ThemeProvider';
 
 type TimerPreviewCardProps = {
   colorHex: string;
@@ -34,6 +36,7 @@ export function TimerPreviewCard({
   statusLabel = 'Фокус',
   style,
 }: TimerPreviewCardProps) {
+  const styles = useThemedStyles(createStyles);
   const surface = backgroundImagePath
     ? resolveSurface(backgroundLuminance, overlayOpacity)
     : resolveSurface(undefined, overlayOpacity);
@@ -97,61 +100,62 @@ export function TimerPreviewCard({
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    height: 236,
-    borderRadius: radius.xl,
-    overflow: 'hidden',
-    backgroundColor: colors.background,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
-  },
-  content: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-  },
-  status: {
-    ...typography.label,
-    letterSpacing: 2,
-  },
-  clock: {
-    fontSize: 62,
-    lineHeight: 70,
-    fontWeight: '200',
-    letterSpacing: -2,
-    fontVariant: ['tabular-nums'],
-  },
-  meta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  categoryName: {
-    ...typography.bodyStrong,
-    maxWidth: 220,
-  },
-  cycles: {
-    flexDirection: 'row',
-    gap: 6,
-    marginTop: spacing.xs,
-  },
-  cycleDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    borderWidth: 1,
-  },
-  hint: {
-    ...typography.caption,
-    textAlign: 'center',
-    paddingBottom: spacing.md,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    card: {
+      height: 236,
+      borderRadius: colors.cardRadius + 6,
+      overflow: 'hidden',
+      backgroundColor: '#000000',
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.hairline,
+    },
+    content: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+      paddingHorizontal: spacing.lg,
+    },
+    status: {
+      ...typography.label,
+      letterSpacing: 2,
+    },
+    clock: {
+      fontSize: 62,
+      lineHeight: 70,
+      fontWeight: '200',
+      letterSpacing: -2,
+      fontVariant: ['tabular-nums'],
+    },
+    meta: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    dot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+    },
+    categoryName: {
+      ...typography.bodyStrong,
+      maxWidth: 220,
+    },
+    cycles: {
+      flexDirection: 'row',
+      gap: 6,
+      marginTop: spacing.xs,
+    },
+    cycleDot: {
+      width: 7,
+      height: 7,
+      borderRadius: 4,
+      borderWidth: 1,
+    },
+    hint: {
+      ...typography.caption,
+      textAlign: 'center',
+      paddingBottom: spacing.md,
+    },
+  });

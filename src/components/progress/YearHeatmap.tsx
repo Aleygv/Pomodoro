@@ -3,7 +3,9 @@ import type { ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { toDateKey, yearMonthLabels } from '@/lib/date';
-import { colors, spacing, typography, withAlpha } from '@/theme';
+import { spacing, typography, withAlpha } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 
 type YearHeatmapProps = {
   year: number;
@@ -46,6 +48,8 @@ export function YearHeatmap({
   selectedKey,
   onSelectDay,
 }: YearHeatmapProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const labels = yearMonthLabels(year);
 
@@ -91,7 +95,7 @@ export function YearHeatmap({
                   const inYear = day.getFullYear() === year;
                   const total = totalByDate.get(dateKey) ?? 0;
                   const level = intensityLevel(total, maxDaySec);
-                  const color = colorByDate.get(dateKey) ?? colors.textPrimary;
+                  const color = colorByDate.get(dateKey) ?? theme.textPrimary;
                   const isSelected = dateKey === selectedKey;
 
                   return (
@@ -105,9 +109,9 @@ export function YearHeatmap({
                         {
                           backgroundColor:
                             level === 0
-                              ? colors.surfaceSunken
+                              ? theme.surfaceSunken
                               : withAlpha(color, LEVEL_ALPHA[level]),
-                          borderColor: isSelected ? colors.textPrimary : 'transparent',
+                          borderColor: isSelected ? theme.textPrimary : 'transparent',
                           opacity: inYear ? 1 : 0.28,
                         },
                       ]}
@@ -130,8 +134,8 @@ export function YearHeatmap({
               {
                 backgroundColor:
                   level === 0
-                    ? colors.surfaceSunken
-                    : withAlpha(colors.textPrimary, LEVEL_ALPHA[level]),
+                    ? theme.surfaceSunken
+                    : withAlpha(theme.textPrimary, LEVEL_ALPHA[level]),
               },
             ]}
           />
@@ -142,69 +146,70 @@ export function YearHeatmap({
   );
 }
 
-const styles = StyleSheet.create({
-  body: {
-    flexDirection: 'row',
-  },
-  labelGutter: {
-    width: 22,
-    paddingTop: 18,
-    position: 'relative',
-  },
-  rowLabel: {
-    ...typography.label,
-    fontSize: 9,
-    letterSpacing: 0,
-    color: colors.textTertiary,
-    position: 'absolute',
-    left: 0,
-  },
-  gridWrapper: {
-    flex: 1,
-    overflow: 'hidden',
-  },
-  monthRow: {
-    height: 16,
-    position: 'relative',
-  },
-  monthLabel: {
-    ...typography.label,
-    fontSize: 9,
-    letterSpacing: 0,
-    color: colors.textTertiary,
-    position: 'absolute',
-    top: 0,
-    width: 34,
-  },
-  grid: {
-    flexDirection: 'row',
-  },
-  column: {
-    gap: GAP,
-    marginRight: GAP,
-  },
-  cell: {
-    width: CELL,
-    height: CELL,
-    borderRadius: 3,
-    borderWidth: 1,
-  },
-  legend: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: spacing.xs,
-    marginTop: spacing.md,
-    paddingLeft: 22,
-  },
-  legendText: {
-    ...typography.caption,
-    fontSize: 11,
-    color: colors.textTertiary,
-  },
-  legendCell: {
-    width: 10,
-    height: 10,
-    borderRadius: 2,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    body: {
+      flexDirection: 'row',
+    },
+    labelGutter: {
+      width: 22,
+      paddingTop: 18,
+      position: 'relative',
+    },
+    rowLabel: {
+      ...typography.label,
+      fontSize: 9,
+      letterSpacing: 0,
+      color: colors.textTertiary,
+      position: 'absolute',
+      left: 0,
+    },
+    gridWrapper: {
+      flex: 1,
+      overflow: 'hidden',
+    },
+    monthRow: {
+      height: 16,
+      position: 'relative',
+    },
+    monthLabel: {
+      ...typography.label,
+      fontSize: 9,
+      letterSpacing: 0,
+      color: colors.textTertiary,
+      position: 'absolute',
+      top: 0,
+      width: 34,
+    },
+    grid: {
+      flexDirection: 'row',
+    },
+    column: {
+      gap: GAP,
+      marginRight: GAP,
+    },
+    cell: {
+      width: CELL,
+      height: CELL,
+      borderRadius: 3,
+      borderWidth: 1,
+    },
+    legend: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      gap: spacing.xs,
+      marginTop: spacing.md,
+      paddingLeft: 22,
+    },
+    legendText: {
+      ...typography.caption,
+      fontSize: 11,
+      color: colors.textTertiary,
+    },
+    legendCell: {
+      width: 10,
+      height: 10,
+      borderRadius: 2,
+    },
+  });

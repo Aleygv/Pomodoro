@@ -2,7 +2,9 @@ import type { PropsWithChildren } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { colors, layout } from '@/theme';
+import { layout } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useThemedStyles } from '@/theme/ThemeProvider';
 
 type ScreenProps = PropsWithChildren<{
   edges?: readonly Edge[];
@@ -11,6 +13,8 @@ type ScreenProps = PropsWithChildren<{
 }>;
 
 export function Screen({ children, edges = ['top'], style, contentStyle }: ScreenProps) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <SafeAreaView edges={edges} style={[styles.safeArea, style]}>
       <View style={[styles.content, contentStyle]}>{children}</View>
@@ -18,13 +22,14 @@ export function Screen({ children, edges = ['top'], style, contentStyle }: Scree
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: layout.screenPadding,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    content: {
+      flex: 1,
+      paddingHorizontal: layout.screenPadding,
+    },
+  });

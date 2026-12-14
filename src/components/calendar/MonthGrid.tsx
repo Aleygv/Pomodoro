@@ -3,7 +3,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { DayCell } from '@/components/calendar/DayCell';
 import type { CategoryTotal } from '@/db/repositories/sessions';
 import { WEEKDAYS_SHORT, isSameMonth, toDateKey } from '@/lib/date';
-import { colors, spacing, typography } from '@/theme';
+import { spacing, typography } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useThemedStyles } from '@/theme/ThemeProvider';
 
 type MonthGridProps = {
   /** Cell dates, 42 items starting on Monday. */
@@ -23,6 +25,8 @@ export function MonthGrid({
   activityByDate,
   onSelectDay,
 }: MonthGridProps) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View>
       <View style={styles.weekdays}>
@@ -54,19 +58,20 @@ export function MonthGrid({
   );
 }
 
-const styles = StyleSheet.create({
-  weekdays: {
-    flexDirection: 'row',
-    paddingBottom: spacing.sm,
-  },
-  weekday: {
-    ...typography.label,
-    flexBasis: '14.2857%',
-    textAlign: 'center',
-    color: colors.textTertiary,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    weekdays: {
+      flexDirection: 'row',
+      paddingBottom: spacing.sm,
+    },
+    weekday: {
+      ...typography.label,
+      flexBasis: '14.2857%',
+      textAlign: 'center',
+      color: colors.textTertiary,
+    },
+    grid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+    },
+  });

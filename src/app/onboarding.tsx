@@ -14,7 +14,9 @@ import {
 } from '@/lib/systemSettings';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
-import { colors, radius, spacing, typography, withAlpha } from '@/theme';
+import { radius, spacing, typography, withAlpha } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 
 type PermissionStatus = 'unknown' | 'granted' | 'denied';
 
@@ -37,6 +39,8 @@ const STEPS = [
 ];
 
 export default function OnboardingScreen() {
+  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { settings, update } = useSettings();
   const { showToast } = useToast();
   const [step, setStep] = useState(0);
@@ -116,7 +120,7 @@ export default function OnboardingScreen() {
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.iconWrap}>
-          <Ionicons name={current.icon} size={44} color={colors.accent} />
+          <Ionicons name={current.icon} size={44} color={theme.accent} />
         </View>
 
         <Text style={styles.title}>{current.title}</Text>
@@ -129,7 +133,7 @@ export default function OnboardingScreen() {
                 styles.statusDot,
                 {
                   backgroundColor:
-                    notificationStatus === 'granted' ? colors.success : colors.warning,
+                    notificationStatus === 'granted' ? theme.success : theme.warning,
                 },
               ]}
             />
@@ -207,7 +211,8 @@ export default function OnboardingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: colors.background,

@@ -3,7 +3,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatDayTitle } from '@/lib/date';
 import type { GoalWithProgress } from '@/models/goal';
-import { colors, radius, spacing, typography, withAlpha } from '@/theme';
+import { radius, spacing, typography, withAlpha } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+
+type GoalCardProps = {
+  goal: GoalWithProgress;
+  onPress: () => void;
+};
 
 /** `0 ч`, `3 ч 20 мин`, `45 мин` — avoids "0 мин из 25 ч". */
 function formatProgressAmount(totalSec: number): string {
@@ -22,15 +29,12 @@ function formatProgressAmount(totalSec: number): string {
   return `${hours} ч ${minutes} мин`;
 }
 
-type GoalCardProps = {
-  goal: GoalWithProgress;
-  onPress: () => void;
-};
-
 function paceLabel(goal: GoalWithProgress): { text: string; tone: 'muted' | 'good' | 'warn' } {
   if (goal.status === 'completed') {
     return {
-      text: goal.completedAt ? `закрыта ${formatDayTitle(new Date(goal.completedAt).toISOString().slice(0, 10))}` : 'закрыта',
+      text: goal.completedAt
+        ? `закрыта ${formatDayTitle(new Date(goal.completedAt).toISOString().slice(0, 10))}`
+        : 'закрыта',
       tone: 'good',
     };
   }
@@ -54,6 +58,8 @@ function paceLabel(goal: GoalWithProgress): { text: string; tone: 'muted' | 'goo
 }
 
 export function GoalCard({ goal, onPress }: GoalCardProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
   const pace = paceLabel(goal);
   const isCompleted = goal.status === 'completed';
   const percent = Math.round(goal.ratio * 100);
@@ -76,13 +82,13 @@ export function GoalCard({ goal, onPress }: GoalCardProps) {
             </Text>
             {isCompleted ? (
               <View style={styles.completedBadge}>
-                <Ionicons name="checkmark" size={10} color={colors.success} />
+                <Ionicons name="checkmark" size={10} color={theme.success} />
                 <Text style={styles.completedBadgeText}>Пройдено</Text>
               </View>
             ) : null}
           </View>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
+        <Ionicons name="chevron-forward" size={18} color={theme.textTertiary} />
       </View>
 
       <View style={styles.progressBlock}>
@@ -92,7 +98,7 @@ export function GoalCard({ goal, onPress }: GoalCardProps) {
               styles.fill,
               {
                 width: `${Math.max(2, percent)}%`,
-                backgroundColor: isCompleted ? colors.success : goal.categoryColorHex,
+                backgroundColor: isCompleted ? theme.success : goal.categoryColorHex,
               },
             ]}
           />
@@ -112,8 +118,8 @@ export function GoalCard({ goal, onPress }: GoalCardProps) {
         <Text
           style={[
             styles.pace,
-            pace.tone === 'good' && { color: colors.success },
-            pace.tone === 'warn' && { color: colors.warning },
+            pace.tone === 'good' && styles.paceGood,
+            pace.tone === 'warn' && styles.paceWarn,
           ]}>
           {pace.text}
         </Text>
@@ -122,108 +128,118 @@ export function GoalCard({ goal, onPress }: GoalCardProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
-  },
-  pressed: {
-    opacity: 0.75,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.md,
-  },
-  titleBlock: {
-    flex: 1,
-    gap: 4,
-  },
-  title: {
-    ...typography.bodyStrong,
-    fontSize: 16,
-    color: colors.textPrimary,
-  },
-  categoryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  category: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    flexShrink: 1,
-  },
-  completedBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 1,
-    borderRadius: radius.pill,
-    backgroundColor: withAlpha(colors.success, 0.12),
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: withAlpha(colors.success, 0.35),
-    marginLeft: spacing.xs,
-  },
-  completedBadgeText: {
-    ...typography.label,
-    fontSize: 9,
-    letterSpacing: 0.3,
-    color: colors.success,
-  },
-  progressBlock: {
-    gap: spacing.xs,
-  },
-  track: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: withAlpha('#FFFFFF', 0.07),
-    overflow: 'hidden',
-  },
-  fill: {
-    height: '100%',
-    borderRadius: 3,
-  },
-  progressRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  progressText: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontVariant: ['tabular-nums'],
-  },
-  percent: {
-    ...typography.caption,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  deadline: {
-    ...typography.caption,
-    color: colors.textTertiary,
-  },
-  pace: {
-    ...typography.caption,
-    color: colors.textTertiary,
-    flexShrink: 1,
-    textAlign: 'right',
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    card: {
+      gap: spacing.md,
+      padding: spacing.lg,
+      borderRadius: colors.cardRadius,
+      backgroundColor: colors.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.hairline,
+    },
+    pressed: {
+      opacity: 0.75,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: spacing.md,
+    },
+    titleBlock: {
+      flex: 1,
+      gap: 4,
+    },
+    title: {
+      ...typography.bodyStrong,
+      fontSize: 16,
+      color: colors.textPrimary,
+    },
+    categoryRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+    },
+    dot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+    },
+    category: {
+      ...typography.caption,
+      color: colors.textSecondary,
+      flexShrink: 1,
+    },
+    completedBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 1,
+      borderRadius: radius.pill,
+      backgroundColor: withAlpha(colors.success, 0.12),
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: withAlpha(colors.success, 0.35),
+      marginLeft: spacing.xs,
+    },
+    completedBadgeText: {
+      ...typography.label,
+      fontSize: 9,
+      letterSpacing: 0.3,
+      color: colors.success,
+    },
+    chevron: {
+      color: colors.textTertiary,
+    },
+    progressBlock: {
+      gap: spacing.xs,
+    },
+    track: {
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: withAlpha('#FFFFFF', 0.07),
+      overflow: 'hidden',
+    },
+    fill: {
+      height: '100%',
+      borderRadius: 3,
+    },
+    progressRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    progressText: {
+      ...typography.caption,
+      color: colors.textSecondary,
+      fontVariant: ['tabular-nums'],
+    },
+    percent: {
+      ...typography.caption,
+      fontWeight: '700',
+      color: colors.textPrimary,
+      fontVariant: ['tabular-nums'],
+    },
+    footer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.sm,
+    },
+    deadline: {
+      ...typography.caption,
+      color: colors.textTertiary,
+    },
+    pace: {
+      ...typography.caption,
+      color: colors.textTertiary,
+      flexShrink: 1,
+      textAlign: 'right',
+    },
+    paceGood: {
+      color: colors.success,
+    },
+    paceWarn: {
+      color: colors.warning,
+    },
+  });

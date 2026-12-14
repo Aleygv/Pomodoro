@@ -1,7 +1,9 @@
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 
 import { selectionFeedback } from '@/lib/feedback';
-import { colors, radius, readableTextColor, spacing, typography, withAlpha } from '@/theme';
+import { readableTextColor, spacing, typography, withAlpha } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -21,12 +23,16 @@ export function Button({
   label,
   onPress,
   variant = 'secondary',
-  tint = colors.accent,
+  tint,
   disabled = false,
   fullWidth = true,
   hapticsEnabled = true,
   style,
 }: ButtonProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const accent = tint ?? theme.accent;
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -39,72 +45,86 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         fullWidth && styles.fullWidth,
-        variantStyles(variant, tint),
+        variantStyles(variant, accent, theme),
+        variant === 'primary' && theme.glowOpacity > 0 ? styles.glow : null,
         pressed && !disabled && styles.pressed,
         disabled && styles.disabled,
         style,
       ]}>
-      <Text style={[styles.label, labelStyles(variant, tint), disabled && styles.disabledLabel]}>
+      <Text
+        style={[
+          styles.label,
+          labelStyles(variant, accent, theme),
+          disabled && styles.disabledLabel,
+        ]}>
         {label}
       </Text>
     </Pressable>
   );
 }
 
-function variantStyles(variant: ButtonVariant, tint: string): ViewStyle {
+function variantStyles(variant: ButtonVariant, tint: string, theme: Palette): ViewStyle {
   switch (variant) {
     case 'primary':
       return { backgroundColor: tint, borderColor: tint };
     case 'danger':
       return {
-        backgroundColor: colors.surfaceElevated,
-        borderColor: withAlpha(colors.danger, 0.5),
+        backgroundColor: theme.surfaceElevated,
+        borderColor: withAlpha(theme.danger, 0.5),
       };
     case 'ghost':
       return { backgroundColor: 'transparent', borderColor: 'transparent' };
     case 'secondary':
     default:
-      return { backgroundColor: colors.surfaceElevated, borderColor: colors.hairlineStrong };
+      return { backgroundColor: theme.surfaceElevated, borderColor: theme.hairlineStrong };
   }
 }
 
-function labelStyles(variant: ButtonVariant, tint: string) {
+function labelStyles(variant: ButtonVariant, tint: string, theme: Palette) {
   switch (variant) {
     case 'primary':
       return { color: readableTextColor(tint) };
     case 'danger':
-      return { color: '#FF8B85' };
+      return { color: theme.danger };
     case 'ghost':
-      return { color: colors.textSecondary };
+      return { color: theme.textSecondary };
     case 'secondary':
     default:
-      return { color: colors.textPrimary };
+      return { color: theme.textPrimary };
   }
 }
 
-const styles = StyleSheet.create({
-  base: {
-    minHeight: 52,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.xl,
-  },
-  fullWidth: {
-    alignSelf: 'stretch',
-  },
-  pressed: {
-    opacity: 0.78,
-  },
-  disabled: {
-    opacity: 0.4,
-  },
-  label: {
-    ...typography.bodyStrong,
-    letterSpacing: 0.1,
-  },
-  disabledLabel: {
-    opacity: 0.8,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    base: {
+      minHeight: 52,
+      borderRadius: colors.buttonRadius,
+      borderWidth: StyleSheet.hairlineWidth,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: spacing.xl,
+    },
+    fullWidth: {
+      alignSelf: 'stretch',
+    },
+    glow: {
+      shadowColor: colors.glow,
+      shadowOpacity: colors.glowOpacity,
+      shadowRadius: 14,
+      shadowOffset: { width: 0, height: 0 },
+      elevation: 6,
+    },
+    pressed: {
+      opacity: 0.78,
+    },
+    disabled: {
+      opacity: 0.4,
+    },
+    label: {
+      ...typography.bodyStrong,
+      letterSpacing: 0.1,
+    },
+    disabledLabel: {
+      opacity: 0.8,
+    },
+  });

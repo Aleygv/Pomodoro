@@ -28,7 +28,9 @@ import {
 import { tapFeedback } from '@/lib/feedback';
 import { formatDuration, formatMinutes, pluralize } from '@/lib/time';
 import { useSettings } from '@/store/settings';
-import { colors, radius, spacing, typography, withAlpha } from '@/theme';
+import { radius, spacing, typography, withAlpha } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 
 type ViewMode = 'week' | 'month' | 'year';
 
@@ -39,6 +41,8 @@ const VIEW_OPTIONS: readonly SegmentedOption<ViewMode>[] = [
 ];
 
 export default function ProgressScreen() {
+  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { settings } = useSettings();
   const [mode, setMode] = useState<ViewMode>('month');
   const [anchor, setAnchor] = useState(() => new Date());
@@ -131,7 +135,7 @@ export default function ProgressScreen() {
             onPress={() => shift(-1)}
             hitSlop={8}
             style={({ pressed }) => [styles.navButton, pressed && styles.pressed]}>
-            <Ionicons name="chevron-back" size={18} color={colors.textPrimary} />
+            <Ionicons name="chevron-back" size={18} color={theme.textPrimary} />
           </Pressable>
 
           <Pressable
@@ -153,7 +157,7 @@ export default function ProgressScreen() {
             onPress={() => shift(1)}
             hitSlop={8}
             style={({ pressed }) => [styles.navButton, pressed && styles.pressed]}>
-            <Ionicons name="chevron-forward" size={18} color={colors.textPrimary} />
+            <Ionicons name="chevron-forward" size={18} color={theme.textPrimary} />
           </Pressable>
         </View>
 
@@ -239,7 +243,8 @@ export default function ProgressScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
   content: {
     paddingBottom: spacing.xxxl,
     gap: spacing.lg,

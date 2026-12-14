@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { Animated, Pressable, StyleSheet } from 'react-native';
 
 import { selectionFeedback } from '@/lib/feedback';
-import { colors, radius } from '@/theme';
+import { radius } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 
 type ToggleProps = {
   value: boolean;
@@ -20,18 +22,20 @@ const THUMB_SIZE = 24;
 const TRAVEL = TRACK_WIDTH - THUMB_SIZE - 6;
 
 /**
- * Custom switch so that the OLED look is identical on Android, iOS and web.
- * The native `Switch` renders different colors per platform (web even ignores
- * `thumbColor` for the active state).
+ * Custom switch so the look is identical on Android, iOS and web.
+ * The native `Switch` renders different colors per platform.
  */
 export function Toggle({
   value,
   onValueChange,
-  tint = colors.accent,
+  tint,
   disabled = false,
   hapticsEnabled = true,
   accessibilityLabel,
 }: ToggleProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const accent = tint ?? theme.accent;
   const [progress] = useState(() => new Animated.Value(value ? 1 : 0));
 
   useEffect(() => {
@@ -45,7 +49,7 @@ export function Toggle({
   const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [3, 3 + TRAVEL] });
   const trackColor = progress.interpolate({
     inputRange: [0, 1],
-    outputRange: [colors.surfaceElevated, tint],
+    outputRange: [theme.surfaceElevated, accent],
   });
 
   return (
@@ -67,27 +71,28 @@ export function Toggle({
   );
 }
 
-const styles = StyleSheet.create({
-  track: {
-    width: TRACK_WIDTH,
-    height: TRACK_HEIGHT,
-    borderRadius: radius.pill,
-    justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairlineStrong,
-  },
-  thumb: {
-    width: THUMB_SIZE,
-    height: THUMB_SIZE,
-    borderRadius: THUMB_SIZE / 2,
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#000000',
-    shadowOpacity: 0.35,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 2,
-  },
-  disabled: {
-    opacity: 0.4,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    track: {
+      width: TRACK_WIDTH,
+      height: TRACK_HEIGHT,
+      borderRadius: radius.pill,
+      justifyContent: 'center',
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.hairlineStrong,
+    },
+    thumb: {
+      width: THUMB_SIZE,
+      height: THUMB_SIZE,
+      borderRadius: THUMB_SIZE / 2,
+      backgroundColor: '#FFFFFF',
+      shadowColor: '#000000',
+      shadowOpacity: 0.35,
+      shadowRadius: 4,
+      shadowOffset: { width: 0, height: 1 },
+      elevation: 2,
+    },
+    disabled: {
+      opacity: 0.4,
+    },
+  });

@@ -1,3 +1,5 @@
+import type { ThemeId } from '@/theme/palettes';
+
 /** Interval shorter than this is never written to statistics (spec: 120 s). */
 export const PARTIAL_THRESHOLD_SEC = 120;
 
@@ -12,6 +14,10 @@ export type AppSettings = {
   lastSelectedCategoryId: string | null;
   /** Set once the first-run explanation and permission steps were shown. */
   onboardingCompleted: boolean;
+  /** Active colour theme. Cyberpunk only becomes selectable after the quiz. */
+  themeId: ThemeId;
+  /** Easter egg: unlocks the Cyberpunk theme picker. */
+  cyberThemeUnlocked: boolean;
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -20,4 +26,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   partialThresholdSec: PARTIAL_THRESHOLD_SEC,
   lastSelectedCategoryId: null,
   onboardingCompleted: false,
+  themeId: 'oled',
+  cyberThemeUnlocked: false,
 };

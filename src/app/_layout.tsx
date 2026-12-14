@@ -6,13 +6,14 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { initializeStorage } from '@/db';
 import { OnboardingGate } from '@/components/OnboardingGate';
+import { initializeStorage } from '@/db';
 import { CategoriesProvider } from '@/store/categories';
-import { SettingsProvider } from '@/store/settings';
+import { SettingsProvider, useSettings } from '@/store/settings';
 import { TimerProvider } from '@/store/timer';
 import { ToastProvider } from '@/store/toast';
 import { colors, spacing, typography } from '@/theme';
+import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {
   // The splash screen may already be hidden (for example on web).
@@ -73,40 +74,64 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <CategoriesProvider>
           <SettingsProvider>
-            <ToastProvider>
-              <TimerProvider>
-                <OnboardingGate />
-                <StatusBar style="light" />
-                <Stack
-                  screenOptions={{
-                    headerShown: false,
-                    contentStyle: { backgroundColor: colors.background },
-                  }}>
-                  <Stack.Screen name="(tabs)" />
-                  <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
-                  <Stack.Screen
-                    name="category/[id]"
-                    options={{
-                      presentation: 'modal',
-                      animation: 'slide_from_bottom',
-                      gestureEnabled: true,
-                    }}
-                  />
-                  <Stack.Screen
-                    name="goal/[id]"
-                    options={{
-                      presentation: 'modal',
-                      animation: 'slide_from_bottom',
-                      gestureEnabled: true,
-                    }}
-                  />
-                </Stack>
-              </TimerProvider>
-            </ToastProvider>
+            <ThemedTree />
           </SettingsProvider>
         </CategoriesProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
+  );
+}
+
+/**
+ * Sits below SettingsProvider so the persisted theme id is available before
+ * anything visual renders.
+ */
+function ThemedTree() {
+  const { settings } = useSettings();
+
+  return (
+    <ThemeProvider themeId={settings.themeId}>
+      <ToastProvider>
+        <TimerProvider>
+          <OnboardingGate />
+          <ThemedStack />
+        </TimerProvider>
+      </ToastProvider>
+    </ThemeProvider>
+  );
+}
+
+function ThemedStack() {
+  const theme = useTheme();
+
+  return (
+    <>
+      <StatusBar style="light" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: theme.background },
+        }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+        <Stack.Screen
+          name="category/[id]"
+          options={{
+            presentation: 'modal',
+            animation: 'slide_from_bottom',
+            gestureEnabled: true,
+          }}
+        />
+        <Stack.Screen
+          name="goal/[id]"
+          options={{
+            presentation: 'modal',
+            animation: 'slide_from_bottom',
+            gestureEnabled: true,
+          }}
+        />
+      </Stack>
+    </>
   );
 }
 

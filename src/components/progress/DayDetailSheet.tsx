@@ -5,7 +5,9 @@ import { useDayDetail } from '@/hooks/useDayDetail';
 import { formatDayTitleWithWeekday, formatDayTitleWithYear } from '@/lib/date';
 import { formatDuration, formatMinutes, formatTimeRange } from '@/lib/time';
 import { SESSION_STATUS_LABELS } from '@/models/session';
-import { colors, radius, spacing, typography, withAlpha } from '@/theme';
+import { radius, spacing, typography, withAlpha } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useThemedStyles } from '@/theme/ThemeProvider';
 
 type DayDetailSheetProps = {
   dateKey: string | null;
@@ -14,6 +16,7 @@ type DayDetailSheetProps = {
 
 /** Bottom sheet with the per-category summary and the session timeline of a day. */
 export function DayDetailSheet({ dateKey, onClose }: DayDetailSheetProps) {
+  const styles = useThemedStyles(createStyles);
   const detail = useDayDetail(dateKey);
 
   return (
@@ -87,14 +90,16 @@ export function DayDetailSheet({ dateKey, onClose }: DayDetailSheetProps) {
                         <View
                           style={[
                             styles.badge,
-                            session.status === 'partial' ? styles.badgePartial : styles.badgeComplete,
+                            session.status === 'partial'
+                              ? styles.badgePartial
+                              : styles.badgeComplete,
                           ]}>
                           <Text
                             style={[
                               styles.badgeText,
                               session.status === 'partial'
-                                ? { color: colors.warning }
-                                : { color: colors.textSecondary },
+                                ? styles.badgeTextPartial
+                                : styles.badgeTextComplete,
                             ]}>
                             {SESSION_STATUS_LABELS[session.status]}
                           </Text>
@@ -112,140 +117,147 @@ export function DayDetailSheet({ dateKey, onClose }: DayDetailSheetProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.hairline,
-  },
-  titleBlock: {
-    gap: 2,
-    flex: 1,
-  },
-  date: {
-    ...typography.sectionTitle,
-    color: colors.textPrimary,
-  },
-  weekday: {
-    ...typography.caption,
-    color: colors.textTertiary,
-  },
-  total: {
-    ...typography.sectionTitle,
-    color: colors.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-  content: {
-    padding: spacing.xl,
-    gap: spacing.lg,
-    paddingBottom: spacing.xxxl,
-  },
-  summaryCard: {
-    gap: spacing.md,
-  },
-  summaryRow: {
-    gap: spacing.xs,
-  },
-  summaryTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  dot: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-  },
-  summaryName: {
-    ...typography.body,
-    color: colors.textPrimary,
-    flex: 1,
-  },
-  summaryMinutes: {
-    ...typography.bodyStrong,
-    color: colors.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-  track: {
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: withAlpha('#FFFFFF', 0.07),
-    overflow: 'hidden',
-  },
-  fill: {
-    height: '100%',
-    borderRadius: 2,
-  },
-  sectionLabel: {
-    ...typography.label,
-    color: colors.textTertiary,
-  },
-  sessionList: {
-    gap: spacing.sm,
-  },
-  sessionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
-    paddingRight: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceSunken,
-  },
-  sessionAccent: {
-    width: 3,
-    alignSelf: 'stretch',
-    marginLeft: spacing.sm,
-    borderRadius: 2,
-  },
-  sessionBody: {
-    flex: 1,
-    gap: 2,
-  },
-  sessionCategory: {
-    ...typography.body,
-    color: colors.textPrimary,
-  },
-  sessionTime: {
-    ...typography.caption,
-    color: colors.textTertiary,
-    fontVariant: ['tabular-nums'],
-  },
-  sessionMeta: {
-    alignItems: 'flex-end',
-    gap: 4,
-  },
-  sessionDuration: {
-    ...typography.bodyStrong,
-    color: colors.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-  badge: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  badgeComplete: {
-    borderColor: colors.hairlineStrong,
-    backgroundColor: withAlpha('#FFFFFF', 0.04),
-  },
-  badgePartial: {
-    borderColor: withAlpha(colors.warning, 0.4),
-    backgroundColor: withAlpha(colors.warning, 0.1),
-  },
-  badgeText: {
-    ...typography.label,
-    fontSize: 10,
-    letterSpacing: 0.4,
-  },
-  emptyText: {
-    ...typography.body,
-    color: colors.textSecondary,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    header: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: spacing.md,
+      paddingHorizontal: spacing.xl,
+      paddingBottom: spacing.md,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.hairline,
+    },
+    titleBlock: {
+      gap: 2,
+      flex: 1,
+    },
+    date: {
+      ...typography.sectionTitle,
+      color: colors.textPrimary,
+    },
+    weekday: {
+      ...typography.caption,
+      color: colors.textTertiary,
+    },
+    total: {
+      ...typography.sectionTitle,
+      color: colors.textPrimary,
+      fontVariant: ['tabular-nums'],
+    },
+    content: {
+      padding: spacing.xl,
+      gap: spacing.lg,
+      paddingBottom: spacing.xxxl,
+    },
+    summaryCard: {
+      gap: spacing.md,
+    },
+    summaryRow: {
+      gap: spacing.xs,
+    },
+    summaryTop: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    dot: {
+      width: 9,
+      height: 9,
+      borderRadius: 5,
+    },
+    summaryName: {
+      ...typography.body,
+      color: colors.textPrimary,
+      flex: 1,
+    },
+    summaryMinutes: {
+      ...typography.bodyStrong,
+      color: colors.textPrimary,
+      fontVariant: ['tabular-nums'],
+    },
+    track: {
+      height: 3,
+      borderRadius: 2,
+      backgroundColor: withAlpha('#FFFFFF', 0.07),
+      overflow: 'hidden',
+    },
+    fill: {
+      height: '100%',
+      borderRadius: 2,
+    },
+    sectionLabel: {
+      ...typography.label,
+      color: colors.textTertiary,
+    },
+    sessionList: {
+      gap: spacing.sm,
+    },
+    sessionRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingVertical: spacing.sm,
+      paddingRight: spacing.md,
+      borderRadius: radius.md,
+      backgroundColor: colors.surfaceSunken,
+    },
+    sessionAccent: {
+      width: 3,
+      alignSelf: 'stretch',
+      marginLeft: spacing.sm,
+      borderRadius: 2,
+    },
+    sessionBody: {
+      flex: 1,
+      gap: 2,
+    },
+    sessionCategory: {
+      ...typography.body,
+      color: colors.textPrimary,
+    },
+    sessionTime: {
+      ...typography.caption,
+      color: colors.textTertiary,
+      fontVariant: ['tabular-nums'],
+    },
+    sessionMeta: {
+      alignItems: 'flex-end',
+      gap: 4,
+    },
+    sessionDuration: {
+      ...typography.bodyStrong,
+      color: colors.textPrimary,
+      fontVariant: ['tabular-nums'],
+    },
+    badge: {
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 2,
+      borderRadius: radius.pill,
+      borderWidth: StyleSheet.hairlineWidth,
+    },
+    badgeComplete: {
+      borderColor: colors.hairlineStrong,
+      backgroundColor: withAlpha('#FFFFFF', 0.04),
+    },
+    badgePartial: {
+      borderColor: withAlpha(colors.warning, 0.4),
+      backgroundColor: withAlpha(colors.warning, 0.1),
+    },
+    badgeText: {
+      ...typography.label,
+      fontSize: 10,
+      letterSpacing: 0.4,
+    },
+    badgeTextPartial: {
+      color: colors.warning,
+    },
+    badgeTextComplete: {
+      color: colors.textSecondary,
+    },
+    emptyText: {
+      ...typography.body,
+      color: colors.textSecondary,
+    },
+  });

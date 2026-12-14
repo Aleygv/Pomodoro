@@ -49,7 +49,9 @@ import {
 import { useCategories } from '@/store/categories';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
-import { colors, isValidHexColor, normalizeHexColor, radius, spacing, typography } from '@/theme';
+import { isValidHexColor, normalizeHexColor, radius, spacing, typography } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 
 type DialogState =
   | { kind: 'none' }
@@ -57,6 +59,8 @@ type DialogState =
   | { kind: 'error'; title: string; message: string };
 
 export default function CategoryFormScreen() {
+  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const isNew = !id || id === 'new';
 
@@ -235,7 +239,7 @@ export default function CategoryFormScreen() {
           onPress={() => router.back()}
           hitSlop={8}
           style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-          <Ionicons name="close" size={22} color={colors.textPrimary} />
+          <Ionicons name="close" size={22} color={theme.textPrimary} />
         </Pressable>
         <Text style={styles.headerTitle}>{isNew ? 'Новая категория' : 'Категория'}</Text>
         <View style={styles.headerButton} />
@@ -252,7 +256,7 @@ export default function CategoryFormScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           <TimerPreviewCard
-            colorHex={isValidHexColor(input.colorHex) ? input.colorHex : colors.accent}
+            colorHex={isValidHexColor(input.colorHex) ? input.colorHex : theme.accent}
             backgroundImagePath={input.backgroundImagePath}
             overlayOpacity={input.overlayOpacity}
             backgroundLuminance={input.backgroundLuminance}
@@ -354,7 +358,7 @@ export default function CategoryFormScreen() {
                 onValueChange={(enabled) =>
                   update('longBreakMin', enabled ? (input.longBreakMin ?? 15) : null)
                 }
-                tint={isValidHexColor(input.colorHex) ? input.colorHex : colors.accent}
+                tint={isValidHexColor(input.colorHex) ? input.colorHex : theme.accent}
                 hapticsEnabled={settings.hapticsEnabled}
               />
 
@@ -392,7 +396,7 @@ export default function CategoryFormScreen() {
                     />
                   ) : (
                     <View style={styles.thumbPlaceholder}>
-                      <Ionicons name="image-outline" size={22} color={colors.textTertiary} />
+                      <Ionicons name="image-outline" size={22} color={theme.textTertiary} />
                       <Text style={styles.thumbPlaceholderText}>Чёрный</Text>
                     </View>
                   )}
@@ -434,7 +438,7 @@ export default function CategoryFormScreen() {
                 step={0.01}
                 formatValue={(value) => `${Math.round(value * 100)}%`}
                 onChange={(value) => update('overlayOpacity', Number(value.toFixed(2)))}
-                tint={isValidHexColor(input.colorHex) ? input.colorHex : colors.accent}
+                tint={isValidHexColor(input.colorHex) ? input.colorHex : theme.accent}
                 disabled={overlayDisabled}
               />
               {errors.overlayOpacity ? (
@@ -446,7 +450,7 @@ export default function CategoryFormScreen() {
           <Button
             label={saving ? 'Сохранение…' : 'Сохранить'}
             variant="primary"
-            tint={isValidHexColor(input.colorHex) ? input.colorHex : colors.accent}
+            tint={isValidHexColor(input.colorHex) ? input.colorHex : theme.accent}
             onPress={() => void handleSave()}
             disabled={saving}
             hapticsEnabled={settings.hapticsEnabled}
@@ -485,7 +489,8 @@ export default function CategoryFormScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: colors.background,

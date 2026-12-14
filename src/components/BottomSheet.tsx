@@ -11,7 +11,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, radius, spacing } from '@/theme';
+import { spacing } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useThemedStyles } from '@/theme/ThemeProvider';
 
 type BottomSheetProps = PropsWithChildren<{
   visible: boolean;
@@ -25,14 +27,11 @@ const DISMISS_VELOCITY = 0.55;
 const CLOSE_DURATION = 200;
 
 /**
- * Modal bottom sheet that closes on backdrop tap or a downward swipe, matching
- * the spec. Uses RN Animated + PanResponder so behaviour is identical on
- * Android, iOS and web without extra native modules.
- *
- * The sheet animates itself out *before* telling the parent to hide it, so the
- * exit is smooth without keeping a separate "mounted" state in sync.
+ * Modal bottom sheet that closes on backdrop tap or a downward swipe.
+ * Uses RN Animated + PanResponder so behaviour is identical on every platform.
  */
 export function BottomSheet({ visible, onClose, heightRatio = 0.56, children }: BottomSheetProps) {
+  const styles = useThemedStyles(createStyles);
   const { height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const sheetHeight = Math.round(windowHeight * heightRatio);
@@ -140,42 +139,43 @@ export function BottomSheet({ visible, onClose, heightRatio = 0.56, children }: 
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  backdrop: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.72)',
-  },
-  backdropPress: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-  },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairlineStrong,
-    overflow: 'hidden',
-  },
-  handleArea: {
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
-    alignItems: 'center',
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.hairlineStrong,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    root: {
+      flex: 1,
+      justifyContent: 'flex-end',
+    },
+    backdrop: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: colors.scrim,
+    },
+    backdropPress: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+    },
+    sheet: {
+      backgroundColor: colors.surface,
+      borderTopLeftRadius: colors.cardRadius + 8,
+      borderTopRightRadius: colors.cardRadius + 8,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.hairlineStrong,
+      overflow: 'hidden',
+    },
+    handleArea: {
+      paddingTop: spacing.md,
+      paddingBottom: spacing.sm,
+      alignItems: 'center',
+    },
+    handle: {
+      width: 40,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: colors.hairlineStrong,
+    },
+  });

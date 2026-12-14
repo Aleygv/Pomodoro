@@ -1,7 +1,9 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
-import { colors, radius, spacing, typography } from '@/theme';
+import { spacing, typography } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useThemedStyles } from '@/theme/ThemeProvider';
 
 type DialogAction = {
   label: string;
@@ -21,9 +23,11 @@ type ConfirmDialogProps = {
 
 /**
  * Custom dialog instead of `Alert.alert`: React Native Web does not render
- * `Alert` at all, and the native one ignores the OLED palette.
+ * `Alert` at all, and the native one ignores the app palette.
  */
 export function ConfirmDialog({ visible, title, message, actions, onDismiss }: ConfirmDialogProps) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <Modal
       visible={visible}
@@ -61,34 +65,35 @@ export function ConfirmDialog({ visible, title, message, actions, onDismiss }: C
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.scrim,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 420,
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radius.xl,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairlineStrong,
-    padding: spacing.xl,
-    gap: spacing.md,
-  },
-  title: {
-    ...typography.sectionTitle,
-    color: colors.textPrimary,
-  },
-  message: {
-    ...typography.body,
-    color: colors.textSecondary,
-  },
-  actions: {
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.scrim,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.xl,
+    },
+    card: {
+      width: '100%',
+      maxWidth: 420,
+      backgroundColor: colors.surfaceElevated,
+      borderRadius: colors.cardRadius + 6,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.hairlineStrong,
+      padding: spacing.xl,
+      gap: spacing.md,
+    },
+    title: {
+      ...typography.sectionTitle,
+      color: colors.textPrimary,
+    },
+    message: {
+      ...typography.body,
+      color: colors.textSecondary,
+    },
+    actions: {
+      gap: spacing.sm,
+      marginTop: spacing.sm,
+    },
+  });

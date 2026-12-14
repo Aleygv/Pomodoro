@@ -3,21 +3,23 @@ import { Tabs } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, layout } from '@/theme';
+import { layout } from '@/theme';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export default function TabsLayout() {
+  const theme = useTheme();
   const insets = useSafeAreaInsets();
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.textPrimary,
-        tabBarInactiveTintColor: colors.textTertiary,
+        tabBarActiveTintColor: theme.id === 'cyberpunk' ? theme.accent : theme.textPrimary,
+        tabBarInactiveTintColor: theme.textTertiary,
         tabBarStyle: {
-          backgroundColor: colors.tabBar,
+          backgroundColor: theme.tabBar,
           borderTopWidth: StyleSheet.hairlineWidth,
-          borderTopColor: colors.hairline,
+          borderTopColor: theme.id === 'cyberpunk' ? theme.hairlineStrong : theme.hairline,
           height: layout.tabBarHeight + insets.bottom,
           paddingTop: 6,
           paddingBottom: Math.max(insets.bottom, 6),
@@ -32,7 +34,7 @@ export default function TabsLayout() {
             <Ionicons
               name={focused ? 'timer' : 'timer-outline'}
               size={22}
-              color={typeof color === 'string' ? color : colors.textSecondary}
+              color={typeof color === 'string' ? color : theme.textSecondary}
             />
           ),
         }}
@@ -45,7 +47,7 @@ export default function TabsLayout() {
             <Ionicons
               name={focused ? 'stats-chart' : 'stats-chart-outline'}
               size={21}
-              color={typeof color === 'string' ? color : colors.textSecondary}
+              color={typeof color === 'string' ? color : theme.textSecondary}
             />
           ),
         }}
@@ -58,7 +60,7 @@ export default function TabsLayout() {
             <Ionicons
               name={focused ? 'flag' : 'flag-outline'}
               size={21}
-              color={typeof color === 'string' ? color : colors.textSecondary}
+              color={typeof color === 'string' ? color : theme.textSecondary}
             />
           ),
         }}
@@ -71,7 +73,7 @@ export default function TabsLayout() {
             <Ionicons
               name={focused ? 'options' : 'options-outline'}
               size={22}
-              color={typeof color === 'string' ? color : colors.textSecondary}
+              color={typeof color === 'string' ? color : theme.textSecondary}
             />
           ),
         }}

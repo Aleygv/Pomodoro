@@ -9,9 +9,13 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { tapFeedback } from '@/lib/feedback';
 import { useGoals } from '@/hooks/useGoals';
 import { useSettings } from '@/store/settings';
-import { colors, radius, spacing, typography } from '@/theme';
+import { radius, spacing, typography } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 
 export default function GoalsScreen() {
+  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { settings } = useSettings();
   const { active, completed, loading, error } = useGoals();
 
@@ -36,7 +40,7 @@ export default function GoalsScreen() {
             accessibilityLabel="Добавить цель"
             onPress={addGoal}
             style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}>
-            <Ionicons name="add" size={18} color={colors.textPrimary} />
+            <Ionicons name="add" size={18} color={theme.textPrimary} />
           </Pressable>
         }
       />
@@ -54,7 +58,7 @@ export default function GoalsScreen() {
               accessibilityLabel="Создать первую цель"
               onPress={addGoal}
               style={({ pressed }) => [styles.emptyCard, pressed && styles.pressed]}>
-              <Ionicons name="flag-outline" size={22} color={colors.textTertiary} />
+              <Ionicons name="flag-outline" size={22} color={theme.textTertiary} />
               <Text style={styles.emptyTitle}>Целей пока нет</Text>
               <Text style={styles.mutedText}>
                 Поставьте цель вроде «50 часов по программированию до конца месяца» — прогресс
@@ -85,7 +89,8 @@ export default function GoalsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
   content: {
     gap: spacing.xxl,
     paddingBottom: spacing.xxxl,

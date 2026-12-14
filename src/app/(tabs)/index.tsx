@@ -8,19 +8,32 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CategoryChips } from '@/components/CategoryChips';
 import { ProgressRing } from '@/components/ProgressRing';
 import { SeriesDots } from '@/components/SeriesDots';
+import { HudDecor } from '@/components/progress/HudDecor';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { tapFeedback } from '@/lib/feedback';
 import { formatClock, formatDuration } from '@/lib/time';
-import { PHASE_LABELS, isBreakPhase, countsAsPomodoro, minimumRecordableSec, POMODORO_COMPLETE_RATIO } from '@/models/timer';
+import {
+  PHASE_LABELS,
+  POMODORO_COMPLETE_RATIO,
+  countsAsPomodoro,
+  isBreakPhase,
+  minimumRecordableSec,
+} from '@/models/timer';
 import { useCategories } from '@/store/categories';
 import { useSettings } from '@/store/settings';
 import { useTimer } from '@/store/timer';
 import { useToast } from '@/store/toast';
-import { colors, radius, spacing, typography, withAlpha } from '@/theme';
+import { radius, spacing, typography, withAlpha } from '@/theme';
 import { resolveSurface } from '@/theme/contrast';
+import type { Palette } from '@/theme/palettes';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
+
+const RING_SIZE = 268;
 
 export default function TimerScreen() {
+  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
   const { categories, loading } = useCategories();
   const { settings } = useSettings();
   const { showToast } = useToast();
@@ -47,8 +60,9 @@ export default function TimerScreen() {
     resetSeries,
   } = timer;
 
-  const accent = category?.colorHex ?? colors.accent;
+  const accent = category?.colorHex ?? theme.accent;
   const inBreak = phase ? isBreakPhase(phase) : false;
+  const isCyber = theme.id === 'cyberpunk';
 
   const plannedSec = Math.round((timer.state?.plannedDurationMs ?? 0) / 1000);
   // Half of the interval is the floor: 5 of 50 minutes must not reach statistics.
@@ -94,9 +108,7 @@ export default function TimerScreen() {
 
     if (elapsedSec < minRecordSec) {
       void finish(false);
-      showToast(
-        `Слишком короткая сессия — для записи нужно ${formatDuration(minRecordSec)}`
-      );
+      showToast(`Слишком короткая сессия — для записи нужно ${formatDuration(minRecordSec)}`);
       return;
     }
 
@@ -107,9 +119,7 @@ export default function TimerScreen() {
     setPartialDialogVisible(false);
     void finish(true);
     showToast(
-      pomodoroCounts
-        ? 'Время записано, помидор засчитан'
-        : 'Время записано, помидор не засчитан'
+      pomodoroCounts ? 'Время записано, помидор засчитан' : 'Время записано, помидор не засчитан'
     );
   };
 
@@ -145,6 +155,14 @@ export default function TimerScreen() {
         </>
       ) : null}
 
+      {/* Cyberpunk backdrop: deep teal gradient stand-in plus a faint grid. */}
+      {isCyber && !category?.backgroundImagePath ? (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <View style={styles.cyberGlowTop} />
+          <View style={styles.cyberGlowBottom} />
+        </View>
+      ) : null}
+
       <SafeAreaView edges={['top']} style={styles.safe}>
         <View style={styles.topBar}>
           {loading && categories.length === 0 ? null : categories.length > 0 ? (
@@ -177,36 +195,58 @@ export default function TimerScreen() {
         ) : (
           <>
             <View style={styles.center}>
-              <Text style={[styles.phaseLabel, { color: accent }]}>
+              <Text
+                style={[
+                  styles.phaseLabel,
+                  { color: accent },
+                  isCyber && styles.phaseLabelCyber,
+                ]}>
                 {(phase ? PHASE_LABELS[phase] : 'Фокус').toUpperCase()}
               </Text>
 
-              <ProgressRing progress={progress} color={accent} trackColor={surface.track}>
-                <Text
-                  style={[styles.clock, { color: surface.textPrimary }]}
-                  accessibilityLabel={`Осталось ${formatClock(remainingMs / 1000)}`}>
-                  {formatClock(remainingMs / 1000)}
-                </Text>
-                {isPaused ? (
-                  <View
+              <View style={styles.ringArea}>
+                <HudDecor
+                  leftLabel="SYS.POMODORO"
+                  rightLabel={`TIMER_0${pomodoroNumber}`}
+                  ringSize={RING_SIZE}
+                  accent={accent}
+                />
+                <ProgressRing
+                  progress={progress}
+                  color={accent}
+                  trackColor={surface.track}
+                  glow={isCyber}
+                  glowColor={accent}>
+                  <Text
                     style={[
-                      styles.pausedBadge,
-                      {
-                        backgroundColor: surface.badgeBackground,
-                        borderColor: surface.badgeBorder,
-                      },
-                    ]}>
-                    <Ionicons name="pause" size={11} color={surface.textPrimary} />
-                    <Text style={[styles.pausedText, { color: surface.textSecondary }]}>
-                      Пауза
-                    </Text>
-                  </View>
-                ) : (
-                  <Text style={[styles.ringCaption, { color: surface.textTertiary }]}>
-                    {inBreak ? 'до конца перерыва' : 'до конца фокуса'}
+                      styles.clock,
+                      { color: surface.textPrimary },
+                      isCyber && styles.clockCyber,
+                    ]}
+                    accessibilityLabel={`Осталось ${formatClock(remainingMs / 1000)}`}>
+                    {formatClock(remainingMs / 1000)}
                   </Text>
-                )}
-              </ProgressRing>
+                  {isPaused ? (
+                    <View
+                      style={[
+                        styles.pausedBadge,
+                        {
+                          backgroundColor: surface.badgeBackground,
+                          borderColor: surface.badgeBorder,
+                        },
+                      ]}>
+                      <Ionicons name="pause" size={11} color={surface.textPrimary} />
+                      <Text style={[styles.pausedText, { color: surface.textSecondary }]}>
+                        Пауза
+                      </Text>
+                    </View>
+                  ) : (
+                    <Text style={[styles.ringCaption, { color: surface.textTertiary }]}>
+                      {inBreak ? 'до конца перерыва' : 'до конца фокуса'}
+                    </Text>
+                  )}
+                </ProgressRing>
+              </View>
 
               <View style={styles.seriesRow}>
                 <SeriesDots
@@ -236,6 +276,7 @@ export default function TimerScreen() {
                 style={({ pressed }) => [
                   styles.primaryButton,
                   { backgroundColor: accent },
+                  isCyber && styles.primaryButtonCyber,
                   pressed && styles.pressed,
                 ]}>
                 <Ionicons
@@ -244,7 +285,9 @@ export default function TimerScreen() {
                   color="#08080A"
                   style={isRunning ? undefined : styles.playIcon}
                 />
-                <Text style={styles.primaryLabel}>{primaryLabel}</Text>
+                <Text style={[styles.primaryLabel, isCyber && styles.primaryLabelCyber]}>
+                  {primaryLabel}
+                </Text>
               </Pressable>
 
               {isActive ? (
@@ -336,137 +379,175 @@ export default function TimerScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  safe: {
-    flex: 1,
-  },
-  topBar: {
-    paddingTop: spacing.sm,
-    paddingHorizontal: spacing.xl,
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xl,
-  },
-  phaseLabel: {
-    ...typography.label,
-    letterSpacing: 3,
-  },
-  clock: {
-    fontSize: 62,
-    lineHeight: 70,
-    fontWeight: '200',
-    letterSpacing: -2,
-    color: colors.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-  ringCaption: {
-    ...typography.caption,
-    color: colors.textTertiary,
-    marginTop: spacing.xs,
-  },
-  pausedBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    marginTop: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 3,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairlineStrong,
-  },
-  pausedText: {
-    ...typography.label,
-    fontSize: 10,
-    color: colors.textSecondary,
-  },
-  seriesRow: {
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  seriesText: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  controls: {
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.xl,
-    gap: spacing.md,
-    alignItems: 'center',
-  },
-  elapsedText: {
-    ...typography.caption,
-    color: colors.textTertiary,
-  },
-  primaryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    alignSelf: 'stretch',
-    minHeight: 58,
-    borderRadius: radius.pill,
-  },
-  playIcon: {
-    marginLeft: 3,
-  },
-  primaryLabel: {
-    ...typography.bodyStrong,
-    fontSize: 17,
-    color: '#08080A',
-  },
-  secondaryButton: {
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.lg,
-  },
-  secondaryLabel: {
-    ...typography.body,
-    color: colors.textSecondary,
-  },
-  resetSeriesButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-  },
-  resetSeriesLabel: {
-    ...typography.caption,
-    fontSize: 12,
-  },
-  secondaryPlaceholder: {
-    height: 36,
-  },
-  pressed: {
-    opacity: 0.8,
-  },
-  emptyState: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: spacing.xl,
-    gap: spacing.md,
-  },
-  emptyTitle: {
-    ...typography.sectionTitle,
-    color: colors.textPrimary,
-  },
-  emptyText: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    maxWidth: 320,
-    marginBottom: spacing.sm,
-  },
-  hairline: {
-    borderColor: withAlpha('#FFFFFF', 0.12),
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    root: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    safe: {
+      flex: 1,
+    },
+    cyberGlowTop: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      height: '45%',
+      backgroundColor: 'rgba(0, 240, 255, 0.07)',
+    },
+    cyberGlowBottom: {
+      position: 'absolute',
+      bottom: 0,
+      left: 0,
+      right: 0,
+      height: '35%',
+      backgroundColor: 'rgba(252, 238, 10, 0.045)',
+    },
+    topBar: {
+      paddingTop: spacing.sm,
+      paddingHorizontal: spacing.xl,
+    },
+    center: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.xl,
+    },
+    phaseLabel: {
+      ...typography.label,
+      letterSpacing: 3,
+    },
+    phaseLabelCyber: {
+      letterSpacing: 5,
+      fontSize: 13,
+    },
+    ringArea: {
+      width: RING_SIZE + 96,
+      height: RING_SIZE + 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    clock: {
+      fontSize: 62,
+      lineHeight: 70,
+      fontWeight: '200',
+      letterSpacing: -2,
+      fontVariant: ['tabular-nums'],
+    },
+    clockCyber: {
+      fontSize: 58,
+      lineHeight: 66,
+      fontWeight: '700',
+      letterSpacing: 2,
+      fontFamily: colors.monoLabelFont,
+    },
+    ringCaption: {
+      ...typography.caption,
+      marginTop: spacing.xs,
+    },
+    pausedBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      marginTop: spacing.sm,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 3,
+      borderRadius: radius.pill,
+      borderWidth: StyleSheet.hairlineWidth,
+    },
+    pausedText: {
+      ...typography.label,
+      fontSize: 10,
+    },
+    seriesRow: {
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    seriesText: {
+      ...typography.caption,
+    },
+    controls: {
+      paddingHorizontal: spacing.xl,
+      paddingBottom: spacing.xl,
+      gap: spacing.md,
+      alignItems: 'center',
+    },
+    elapsedText: {
+      ...typography.caption,
+    },
+    primaryButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+      alignSelf: 'stretch',
+      minHeight: 58,
+      borderRadius: colors.buttonRadius === 4 ? 4 : radius.pill,
+    },
+    primaryButtonCyber: {
+      borderRadius: 0,
+      shadowColor: colors.glow,
+      shadowOpacity: colors.glowOpacity,
+      shadowRadius: 18,
+      shadowOffset: { width: 0, height: 0 },
+      elevation: 8,
+    },
+    playIcon: {
+      marginLeft: 3,
+    },
+    primaryLabel: {
+      ...typography.bodyStrong,
+      fontSize: 17,
+      color: '#08080A',
+    },
+    primaryLabelCyber: {
+      letterSpacing: 1.5,
+      textTransform: 'uppercase',
+    },
+    secondaryButton: {
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.lg,
+    },
+    secondaryLabel: {
+      ...typography.body,
+    },
+    resetSeriesButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      paddingVertical: spacing.xs,
+      paddingHorizontal: spacing.sm,
+    },
+    resetSeriesLabel: {
+      ...typography.caption,
+      fontSize: 12,
+    },
+    secondaryPlaceholder: {
+      height: 36,
+    },
+    pressed: {
+      opacity: 0.8,
+    },
+    emptyState: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingHorizontal: spacing.xl,
+      gap: spacing.md,
+    },
+    emptyTitle: {
+      ...typography.sectionTitle,
+      color: colors.textPrimary,
+    },
+    emptyText: {
+      ...typography.caption,
+      color: colors.textSecondary,
+      textAlign: 'center',
+      maxWidth: 320,
+      marginBottom: spacing.sm,
+    },
+    hairline: {
+      borderColor: withAlpha('#FFFFFF', 0.12),
+    },
+  });

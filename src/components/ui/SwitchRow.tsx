@@ -1,7 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Toggle } from '@/components/ui/Toggle';
-import { colors, spacing, typography } from '@/theme';
+import { spacing, typography } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 
 type SwitchRowProps = {
   label: string;
@@ -17,9 +19,12 @@ export function SwitchRow({
   helper,
   value,
   onValueChange,
-  tint = colors.accent,
+  tint,
   hapticsEnabled = true,
 }: SwitchRowProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View style={styles.row}>
       <View style={styles.textBlock}>
@@ -29,7 +34,7 @@ export function SwitchRow({
       <Toggle
         value={value}
         onValueChange={onValueChange}
-        tint={tint}
+        tint={tint ?? theme.accent}
         hapticsEnabled={hapticsEnabled}
         accessibilityLabel={label}
       />
@@ -37,24 +42,25 @@ export function SwitchRow({
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.lg,
-    minHeight: 52,
-  },
-  textBlock: {
-    flex: 1,
-    gap: 2,
-  },
-  label: {
-    ...typography.body,
-    color: colors.textPrimary,
-  },
-  helper: {
-    ...typography.caption,
-    color: colors.textTertiary,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.lg,
+      minHeight: 52,
+    },
+    textBlock: {
+      flex: 1,
+      gap: 2,
+    },
+    label: {
+      ...typography.body,
+      color: colors.textPrimary,
+    },
+    helper: {
+      ...typography.caption,
+      color: colors.textTertiary,
+    },
+  });

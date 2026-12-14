@@ -3,7 +3,9 @@ import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { CategoryDot } from '@/components/CategoryDot';
 import { selectionFeedback } from '@/lib/feedback';
 import type { Category } from '@/models/category';
-import { colors, radius, spacing, typography, withAlpha } from '@/theme';
+import { radius, spacing, typography, withAlpha } from '@/theme';
+import type { Palette } from '@/theme/palettes';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 
 type CategoryChipsProps = {
   categories: Category[];
@@ -30,6 +32,9 @@ export function CategoryChips({
   textColor,
   activeTextColor,
 }: CategoryChipsProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <ScrollView
       horizontal
@@ -52,7 +57,7 @@ export function CategoryChips({
             style={({ pressed }) => [
               styles.chip,
               { backgroundColor: background ?? withAlpha('#000000', 0.35) },
-              { borderColor: borderColor ?? colors.hairline },
+              { borderColor: borderColor ?? theme.hairline },
               isSelected && {
                 backgroundColor: withAlpha(category.colorHex, 0.2),
                 borderColor: withAlpha(category.colorHex, 0.65),
@@ -65,7 +70,11 @@ export function CategoryChips({
               numberOfLines={1}
               style={[
                 styles.label,
-                { color: isSelected ? (activeTextColor ?? colors.textPrimary) : (textColor ?? colors.textSecondary) },
+                {
+                  color: isSelected
+                    ? (activeTextColor ?? theme.textPrimary)
+                    : (textColor ?? theme.textSecondary),
+                },
                 isSelected && styles.labelActive,
               ]}>
               {category.name}
@@ -77,35 +86,36 @@ export function CategoryChips({
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: {
-    marginHorizontal: -spacing.xl,
-  },
-  content: {
-    paddingHorizontal: spacing.xl,
-    gap: spacing.sm,
-  },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm + 2,
-    borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  dimmed: {
-    opacity: 0.45,
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  label: {
-    ...typography.caption,
-    fontWeight: '600',
-    maxWidth: 160,
-  },
-  labelActive: {
-    fontWeight: '700',
-  },
-});
+const createStyles = (_colors: Palette) =>
+  StyleSheet.create({
+    scroll: {
+      marginHorizontal: -spacing.xl,
+    },
+    content: {
+      paddingHorizontal: spacing.xl,
+      gap: spacing.sm,
+    },
+    chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm + 2,
+      borderRadius: radius.pill,
+      borderWidth: StyleSheet.hairlineWidth,
+    },
+    dimmed: {
+      opacity: 0.45,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    label: {
+      ...typography.caption,
+      fontWeight: '600',
+      maxWidth: 160,
+    },
+    labelActive: {
+      fontWeight: '700',
+    },
+  });
