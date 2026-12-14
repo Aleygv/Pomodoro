@@ -9,9 +9,17 @@ type SeriesDotsProps = {
   color: string;
   /** Highlights the pomodoro that is being worked on right now. */
   activeIndex: number | null;
+  /** Border colour of the pending dots; adapts to photo backgrounds. */
+  emptyColor?: string;
 };
 
-export function SeriesDots({ total, completed, color, activeIndex }: SeriesDotsProps) {
+export function SeriesDots({
+  total,
+  completed,
+  color,
+  activeIndex,
+  emptyColor = colors.hairlineStrong,
+}: SeriesDotsProps) {
   const count = Math.max(1, Math.min(total, 10));
   return (
     <View style={styles.row}>
@@ -25,7 +33,7 @@ export function SeriesDots({ total, completed, color, activeIndex }: SeriesDotsP
               styles.dot,
               isDone && { backgroundColor: color, borderColor: color },
               isActive && { borderColor: color, backgroundColor: 'transparent' },
-              !isDone && !isActive && { borderColor: colors.hairlineStrong },
+              !isDone && !isActive && { borderColor: emptyColor },
             ]}
           />
         );

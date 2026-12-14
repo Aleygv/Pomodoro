@@ -24,6 +24,11 @@ export type Category = {
   cyclesCount: number;
   backgroundImagePath: string | null;
   overlayOpacity: number;
+  /**
+   * Average brightness of the background photo, 0..1. `null` when there is no
+   * photo or it could not be measured yet. Used to pick the text tone.
+   */
+  backgroundLuminance: number | null;
   createdAt: number;
   updatedAt: number;
   sortOrder: number;
@@ -39,6 +44,7 @@ export type CategoryInput = {
   cyclesCount: number;
   backgroundImagePath: string | null;
   overlayOpacity: number;
+  backgroundLuminance: number | null;
 };
 
 export type CategoryInputErrors = Partial<Record<keyof CategoryInput, string>>;
@@ -60,6 +66,7 @@ export function emptyCategoryInput(): CategoryInput {
     cyclesCount: 4,
     backgroundImagePath: null,
     overlayOpacity: OVERLAY_OPACITY_DEFAULT,
+    backgroundLuminance: null,
   };
 }
 
@@ -73,6 +80,7 @@ export function categoryToInput(category: Category): CategoryInput {
     cyclesCount: category.cyclesCount,
     backgroundImagePath: category.backgroundImagePath,
     overlayOpacity: category.overlayOpacity,
+    backgroundLuminance: category.backgroundLuminance,
   };
 }
 
@@ -91,6 +99,10 @@ export function inputToCategory(
     cyclesCount: input.cyclesCount,
     backgroundImagePath: input.backgroundImagePath,
     overlayOpacity: clampOverlayOpacity(input.overlayOpacity),
+    backgroundLuminance:
+      input.backgroundImagePath && input.backgroundLuminance !== null
+        ? Math.min(1, Math.max(0, input.backgroundLuminance))
+        : null,
     createdAt: options.createdAt ?? now,
     updatedAt: now,
     sortOrder: options.sortOrder ?? 0,

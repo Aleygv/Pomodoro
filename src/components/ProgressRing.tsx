@@ -1,16 +1,19 @@
-import type { PropsWithChildren } from 'react';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { colors } from '@/theme';
 
-type ProgressRingProps = PropsWithChildren<{
+type ProgressRingProps = {
   /** 0..1 */
   progress: number;
   color: string;
+  /** Colour of the unfilled track; adapts to photo backgrounds. */
+  trackColor?: string;
   size?: number;
   strokeWidth?: number;
-}>;
+  children?: ReactNode;
+};
 
 /**
  * Thin circular progress. The track is a faint hairline so the ring stays
@@ -19,6 +22,7 @@ type ProgressRingProps = PropsWithChildren<{
 export function ProgressRing({
   progress,
   color,
+  trackColor = colors.hairline,
   size = 268,
   strokeWidth = 5,
   children,
@@ -35,7 +39,7 @@ export function ProgressRing({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={colors.hairline}
+          stroke={trackColor}
           strokeWidth={strokeWidth}
           fill="transparent"
         />

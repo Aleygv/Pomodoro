@@ -77,6 +77,12 @@ function parseCategory(value: unknown, index: number): Category {
       ? null
       : readString(value.backgroundImagePath, `categories[${index}].backgroundImagePath`);
 
+  // Optional: older backups predate brightness measurement.
+  let backgroundLuminance: number | null = null;
+  if (typeof value.backgroundLuminance === 'number' && Number.isFinite(value.backgroundLuminance)) {
+    backgroundLuminance = Math.min(1, Math.max(0, value.backgroundLuminance));
+  }
+
   return {
     id: readString(value.id, `categories[${index}].id`),
     name: readString(value.name, `categories[${index}].name`).trim(),
@@ -93,6 +99,7 @@ function parseCategory(value: unknown, index: number): Category {
     cyclesCount,
     backgroundImagePath,
     overlayOpacity,
+    backgroundLuminance,
     createdAt: readNonNegativeNumber(value.createdAt, `categories[${index}].createdAt`),
     updatedAt: readNonNegativeNumber(value.updatedAt, `categories[${index}].updatedAt`),
     sortOrder:

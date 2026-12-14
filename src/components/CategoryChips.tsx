@@ -12,6 +12,11 @@ type CategoryChipsProps = {
   disabled?: boolean;
   onSelect: (id: string) => void;
   hapticsEnabled?: boolean;
+  /** Palette overrides so chips stay readable on photo backgrounds. */
+  background?: string;
+  borderColor?: string;
+  textColor?: string;
+  activeTextColor?: string;
 };
 
 export function CategoryChips({
@@ -20,6 +25,10 @@ export function CategoryChips({
   disabled = false,
   onSelect,
   hapticsEnabled = true,
+  background,
+  borderColor,
+  textColor,
+  activeTextColor,
 }: CategoryChipsProps) {
   return (
     <ScrollView
@@ -42,9 +51,11 @@ export function CategoryChips({
             }}
             style={({ pressed }) => [
               styles.chip,
+              { backgroundColor: background ?? withAlpha('#000000', 0.35) },
+              { borderColor: borderColor ?? colors.hairline },
               isSelected && {
-                backgroundColor: withAlpha(category.colorHex, 0.16),
-                borderColor: withAlpha(category.colorHex, 0.55),
+                backgroundColor: withAlpha(category.colorHex, 0.2),
+                borderColor: withAlpha(category.colorHex, 0.65),
               },
               disabled && !isSelected && styles.dimmed,
               pressed && !disabled && styles.pressed,
@@ -52,7 +63,11 @@ export function CategoryChips({
             <CategoryDot color={category.colorHex} size={8} />
             <Text
               numberOfLines={1}
-              style={[styles.label, isSelected && { color: colors.textPrimary }]}>
+              style={[
+                styles.label,
+                { color: isSelected ? (activeTextColor ?? colors.textPrimary) : (textColor ?? colors.textSecondary) },
+                isSelected && styles.labelActive,
+              ]}>
               {category.name}
             </Text>
           </Pressable>
@@ -78,8 +93,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm + 2,
     borderRadius: radius.pill,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
-    backgroundColor: withAlpha('#000000', 0.35),
   },
   dimmed: {
     opacity: 0.45,
@@ -90,7 +103,9 @@ const styles = StyleSheet.create({
   label: {
     ...typography.caption,
     fontWeight: '600',
-    color: colors.textSecondary,
     maxWidth: 160,
+  },
+  labelActive: {
+    fontWeight: '700',
   },
 });

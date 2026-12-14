@@ -19,6 +19,7 @@ const category = inputToCategory(
     cyclesCount: 4,
     backgroundImagePath: null,
     overlayOpacity: 0.65,
+    backgroundLuminance: null,
   },
   { id: 'cat-1' }
 );

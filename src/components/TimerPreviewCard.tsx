@@ -2,12 +2,15 @@ import { Image } from 'expo-image';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { formatClock } from '@/lib/time';
-import { colors, radius, spacing, typography, withAlpha } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
+import { resolveSurface } from '@/theme/contrast';
 
 type TimerPreviewCardProps = {
   colorHex: string;
   backgroundImagePath: string | null;
   overlayOpacity: number;
+  /** Average brightness of the photo, drives the text tone. */
+  backgroundLuminance?: number | null;
   workDurationSec: number;
   categoryName: string;
   cyclesCount: number;
@@ -17,19 +20,24 @@ type TimerPreviewCardProps = {
 
 /**
  * Mirrors the real timer screen: the photo is stretched with `cover`, a black
- * scrim of `overlayOpacity` sits on top, and the clock stays in the category
- * accent color.
+ * scrim sits on top, and the text tone follows the photo's brightness so it
+ * stays readable on light images.
  */
 export function TimerPreviewCard({
   colorHex,
   backgroundImagePath,
   overlayOpacity,
+  backgroundLuminance = null,
   workDurationSec,
   categoryName,
   cyclesCount,
   statusLabel = 'Фокус',
   style,
 }: TimerPreviewCardProps) {
+  const surface = backgroundImagePath
+    ? resolveSurface(backgroundLuminance, overlayOpacity)
+    : resolveSurface(undefined, overlayOpacity);
+
   return (
     <View style={[styles.card, style]}>
       {backgroundImagePath ? (
@@ -45,18 +53,20 @@ export function TimerPreviewCard({
       <View
         style={[
           StyleSheet.absoluteFill,
-          { backgroundColor: `rgba(0, 0, 0, ${backgroundImagePath ? overlayOpacity : 1})` },
+          { backgroundColor: `rgba(0, 0, 0, ${surface.scrimOpacity})` },
         ]}
       />
 
       <View style={styles.content}>
         <Text style={[styles.status, { color: colorHex }]}>{statusLabel.toUpperCase()}</Text>
 
-        <Text style={styles.clock}>{formatClock(workDurationSec)}</Text>
+        <Text style={[styles.clock, { color: surface.textPrimary }]}>
+          {formatClock(workDurationSec)}
+        </Text>
 
         <View style={styles.meta}>
           <View style={[styles.dot, { backgroundColor: colorHex }]} />
-          <Text style={styles.categoryName} numberOfLines={1}>
+          <Text style={[styles.categoryName, { color: surface.textPrimary }]} numberOfLines={1}>
             {categoryName || 'Без названия'}
           </Text>
         </View>
@@ -69,16 +79,18 @@ export function TimerPreviewCard({
                 styles.cycleDot,
                 index === 0
                   ? { backgroundColor: colorHex, borderColor: colorHex }
-                  : { backgroundColor: 'transparent', borderColor: withAlpha('#FFFFFF', 0.28) },
+                  : { backgroundColor: 'transparent', borderColor: surface.hairlineStrong },
               ]}
             />
           ))}
         </View>
       </View>
 
-      <Text style={styles.hint}>
+      <Text style={[styles.hint, { color: surface.textTertiary }]}>
         {backgroundImagePath
-          ? `Оверлей ${Math.round(overlayOpacity * 100)}%`
+          ? `Оверлей ${Math.round(surface.scrimOpacity * 100)}% · ${
+              surface.tone === 'on-light' ? 'тёмный текст' : 'светлый текст'
+            }`
           : 'Без фото — чистый чёрный'}
       </Text>
     </View>
@@ -110,7 +122,6 @@ const styles = StyleSheet.create({
     lineHeight: 70,
     fontWeight: '200',
     letterSpacing: -2,
-    color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
   },
   meta: {
@@ -125,7 +136,6 @@ const styles = StyleSheet.create({
   },
   categoryName: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
     maxWidth: 220,
   },
   cycles: {
@@ -141,7 +151,6 @@ const styles = StyleSheet.create({
   },
   hint: {
     ...typography.caption,
-    color: colors.textTertiary,
     textAlign: 'center',
     paddingBottom: spacing.md,
   },

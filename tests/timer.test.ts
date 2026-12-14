@@ -31,6 +31,7 @@ function makeCategory(overrides: Partial<Parameters<typeof inputToCategory>[0]> 
     cyclesCount: 4,
     backgroundImagePath: null,
     overlayOpacity: 0.65,
+    backgroundLuminance: null,
     ...overrides,
   });
 }

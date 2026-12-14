@@ -31,6 +31,7 @@ import {
   updateCategory,
 } from '@/db/repositories/categories';
 import { deleteBackgroundImage, importBackgroundImage } from '@/lib/backgrounds';
+import { measureImageLuminance } from '@/lib/imageBrightness';
 import { successFeedback, tapFeedback, warningFeedback } from '@/lib/feedback';
 import { formatDuration } from '@/lib/time';
 import {
@@ -125,6 +126,12 @@ export default function CategoryFormScreen() {
       }
       pendingImageRef.current = stored;
       update('backgroundImagePath', stored);
+
+      // Measure brightness right away so the live preview already shows the
+      // correct text tone.
+      const luminance = await measureImageLuminance(stored);
+      update('backgroundLuminance', luminance);
+
       tapFeedback(settings.hapticsEnabled);
     } catch (error) {
       setDialog({
@@ -144,6 +151,7 @@ export default function CategoryFormScreen() {
       pendingImageRef.current = null;
     }
     update('backgroundImagePath', null);
+    update('backgroundLuminance', null);
   };
 
   const handleSave = async () => {
@@ -247,6 +255,7 @@ export default function CategoryFormScreen() {
             colorHex={isValidHexColor(input.colorHex) ? input.colorHex : colors.accent}
             backgroundImagePath={input.backgroundImagePath}
             overlayOpacity={input.overlayOpacity}
+            backgroundLuminance={input.backgroundLuminance}
             workDurationSec={input.workDurationMin * 60}
             categoryName={input.name}
             cyclesCount={input.cyclesCount}

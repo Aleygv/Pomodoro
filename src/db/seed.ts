@@ -21,6 +21,7 @@ export async function ensureSeedData(): Promise<void> {
       cyclesCount: 4,
       backgroundImagePath: null,
       overlayOpacity: 0.65,
+      backgroundLuminance: null,
     },
     { sortOrder: 0 }
   );

@@ -140,8 +140,9 @@ export async function restoreBackup(text: string): Promise<ImportResult> {
         await db.runAsync(
           `INSERT INTO categories (
             id, name, color_hex, work_duration_sec, short_break_sec, long_break_sec,
-            cycles_count, background_image_path, overlay_opacity, created_at, updated_at, sort_order
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            cycles_count, background_image_path, overlay_opacity, background_luminance,
+            created_at, updated_at, sort_order
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           category.id,
           category.name,
           category.colorHex,
@@ -151,6 +152,7 @@ export async function restoreBackup(text: string): Promise<ImportResult> {
           category.cyclesCount,
           category.backgroundImagePath,
           category.overlayOpacity,
+          category.backgroundLuminance,
           category.createdAt,
           category.updatedAt,
           category.sortOrder

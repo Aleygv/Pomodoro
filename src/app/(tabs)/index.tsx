@@ -18,6 +18,7 @@ import { useSettings } from '@/store/settings';
 import { useTimer } from '@/store/timer';
 import { useToast } from '@/store/toast';
 import { colors, radius, spacing, typography, withAlpha } from '@/theme';
+import { resolveSurface } from '@/theme/contrast';
 
 export default function TimerScreen() {
   const { categories, loading } = useCategories();
@@ -47,6 +48,13 @@ export default function TimerScreen() {
   const accent = category?.colorHex ?? colors.accent;
   const inBreak = phase ? isBreakPhase(phase) : false;
   const thresholdSec = settings.partialThresholdSec;
+
+  // Photo brightness decides the text tone: light images get dark text instead
+  // of unreadable white-on-white.
+  const surface = resolveSurface(
+    category?.backgroundImagePath ? category.backgroundLuminance : undefined,
+    category?.overlayOpacity ?? 1
+  );
 
   const handlePrimary = () => {
     if (isRunning) {
@@ -110,7 +118,7 @@ export default function TimerScreen() {
           <View
             style={[
               StyleSheet.absoluteFill,
-              { backgroundColor: `rgba(0, 0, 0, ${category.overlayOpacity})` },
+              { backgroundColor: `rgba(0, 0, 0, ${surface.scrimOpacity})` },
             ]}
           />
         </>
@@ -125,6 +133,10 @@ export default function TimerScreen() {
               disabled={isActive}
               onSelect={selectCategory}
               hapticsEnabled={settings.hapticsEnabled}
+              background={surface.chipBackground}
+              borderColor={surface.chipBorder}
+              textColor={surface.chipText}
+              activeTextColor={surface.chipTextActive}
             />
           ) : null}
         </View>
@@ -148,17 +160,28 @@ export default function TimerScreen() {
                 {(phase ? PHASE_LABELS[phase] : 'Фокус').toUpperCase()}
               </Text>
 
-              <ProgressRing progress={progress} color={accent}>
-                <Text style={styles.clock} accessibilityLabel={`Осталось ${formatClock(remainingMs / 1000)}`}>
+              <ProgressRing progress={progress} color={accent} trackColor={surface.track}>
+                <Text
+                  style={[styles.clock, { color: surface.textPrimary }]}
+                  accessibilityLabel={`Осталось ${formatClock(remainingMs / 1000)}`}>
                   {formatClock(remainingMs / 1000)}
                 </Text>
                 {isPaused ? (
-                  <View style={styles.pausedBadge}>
-                    <Ionicons name="pause" size={11} color={colors.textPrimary} />
-                    <Text style={styles.pausedText}>Пауза</Text>
+                  <View
+                    style={[
+                      styles.pausedBadge,
+                      {
+                        backgroundColor: surface.badgeBackground,
+                        borderColor: surface.badgeBorder,
+                      },
+                    ]}>
+                    <Ionicons name="pause" size={11} color={surface.textPrimary} />
+                    <Text style={[styles.pausedText, { color: surface.textSecondary }]}>
+                      Пауза
+                    </Text>
                   </View>
                 ) : (
-                  <Text style={styles.ringCaption}>
+                  <Text style={[styles.ringCaption, { color: surface.textTertiary }]}>
                     {inBreak ? 'до конца перерыва' : 'до конца фокуса'}
                   </Text>
                 )}
@@ -170,8 +193,9 @@ export default function TimerScreen() {
                   completed={Math.max(0, Math.min(pomodoroNumber - 1, pomodoroTotal))}
                   color={accent}
                   activeIndex={inBreak ? null : Math.min(pomodoroNumber - 1, pomodoroTotal - 1)}
+                  emptyColor={surface.hairlineStrong}
                 />
-                <Text style={styles.seriesText}>
+                <Text style={[styles.seriesText, { color: surface.textSecondary }]}>
                   Помидор {pomodoroNumber} из {pomodoroTotal}
                 </Text>
               </View>
@@ -179,7 +203,7 @@ export default function TimerScreen() {
 
             <View style={styles.controls}>
               {isActive && elapsedSec > 0 && !inBreak ? (
-                <Text style={styles.elapsedText}>
+                <Text style={[styles.elapsedText, { color: surface.textTertiary }]}>
                   отработано {formatDuration(elapsedSec)}
                 </Text>
               ) : null}
@@ -209,7 +233,7 @@ export default function TimerScreen() {
                   onPress={handleFinish}
                   hitSlop={8}
                   style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
-                  <Text style={styles.secondaryLabel}>
+                  <Text style={[styles.secondaryLabel, { color: surface.textSecondary }]}>
                     {inBreak ? 'Пропустить перерыв' : 'Завершить'}
                   </Text>
                 </Pressable>
