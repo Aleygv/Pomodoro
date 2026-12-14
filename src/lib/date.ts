@@ -120,3 +120,85 @@ export function buildMonthGrid(date: Date): Date[] {
 export function isSameMonth(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
 }
+
+/** Monday of the week containing `date`. */
+export function startOfWeek(date: Date): Date {
+  const start = startOfDay(date);
+  const offset = (start.getDay() + 6) % 7;
+  return addDays(start, -offset);
+}
+
+/** Seven days of the week containing `date`, Monday first. */
+export function buildWeek(date: Date): Date[] {
+  const start = startOfWeek(date);
+  return Array.from({ length: 7 }, (_, index) => addDays(start, index));
+}
+
+export function weekDateKeyRange(date: Date): { startKey: string; endKey: string } {
+  const start = startOfWeek(date);
+  return { startKey: toDateKey(start), endKey: toDateKey(addDays(start, 6)) };
+}
+
+/**
+ * Calendar-style year grid: columns are weeks (Monday first), rows are
+ * weekdays. Always starts on the Monday on or before 1 January and ends on the
+ * Sunday on or after 31 December, so the first and last weeks may include a few
+ * days of the neighbouring years.
+ */
+export function buildYearWeeks(year: number): Date[][] {
+  const first = new Date(year, 0, 1);
+  const last = new Date(year, 11, 31);
+  const gridStart = startOfWeek(first);
+
+  const weeks: Date[][] = [];
+  let cursor = gridStart;
+  while (cursor.getTime() <= last.getTime()) {
+    weeks.push(Array.from({ length: 7 }, (_, index) => addDays(cursor, index)));
+    cursor = addDays(cursor, 7);
+  }
+  return weeks;
+}
+
+/** Month names placed at the week where the month starts. */
+export function yearMonthLabels(year: number): { weekIndex: number; label: string }[] {
+  const weeks = buildYearWeeks(year);
+  const labels: { weekIndex: number; label: string }[] = [];
+
+  for (let month = 0; month < 12; month += 1) {
+    const firstOfMonth = new Date(year, month, 1);
+    const weekIndex = weeks.findIndex((week) =>
+      week.some((day) => toDateKey(day) === toDateKey(firstOfMonth))
+    );
+    if (weekIndex >= 0) {
+      labels.push({ weekIndex, label: MONTHS_NOMINATIVE[month].slice(0, 3) });
+    }
+  }
+  return labels;
+}
+
+export function yearDateKeyRange(year: number): { startKey: string; endKey: string } {
+  return { startKey: toDateKey(new Date(year, 0, 1)), endKey: toDateKey(new Date(year, 11, 31)) };
+}
+
+/** `14 – 20 декабря` */
+export function formatWeekRange(date: Date): string {
+  const days = buildWeek(date);
+  const start = days[0];
+  const end = days[6];
+  if (start.getMonth() === end.getMonth()) {
+    return `${start.getDate()} – ${end.getDate()} ${MONTHS_GENITIVE[end.getMonth()]}`;
+  }
+  return `${start.getDate()} ${MONTHS_GENITIVE[start.getMonth()]} – ${end.getDate()} ${
+    MONTHS_GENITIVE[end.getMonth()]
+  }`;
+}
+
+/** `пн` — short weekday for a date. */
+export function weekdayShort(date: Date): string {
+  return WEEKDAYS_SHORT[(date.getDay() + 6) % 7];
+}
+
+/** `2026` */
+export function formatYearTitle(year: number): string {
+  return String(year);
+}

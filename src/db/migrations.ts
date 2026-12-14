@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 /** Bump together with a new migration block below. */
-export const DATABASE_VERSION = 1;
+export const DATABASE_VERSION = 2;
 
 const MIGRATION_001 = `
 CREATE TABLE IF NOT EXISTS categories (
@@ -42,8 +42,27 @@ CREATE TABLE IF NOT EXISTS app_settings (
 );
 `;
 
+const MIGRATION_002 = `
+CREATE TABLE IF NOT EXISTS goals (
+  id TEXT PRIMARY KEY NOT NULL,
+  title TEXT NOT NULL,
+  category_id TEXT REFERENCES categories(id) ON DELETE SET NULL,
+  category_name TEXT NOT NULL,
+  category_color_hex TEXT NOT NULL,
+  target_sec INTEGER NOT NULL,
+  deadline_key TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  completed_at INTEGER,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'completed'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_goals_status ON goals (status);
+CREATE INDEX IF NOT EXISTS idx_goals_category_id ON goals (category_id);
+`;
+
 const MIGRATIONS: Record<number, string> = {
   1: MIGRATION_001,
+  2: MIGRATION_002,
 };
 
 export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {

@@ -22,10 +22,7 @@ export type MonthActivity = {
 export function useMonthActivity(month: Date): MonthActivity {
   const { startKey, endKey } = useMemo(() => monthDateKeyRange(month), [month]);
 
-  const loader = useCallback(
-    () => getDayCategoryTotals(startKey, endKey),
-    [startKey, endKey]
-  );
+  const loader = useCallback(() => getDayCategoryTotals(startKey, endKey), [startKey, endKey]);
 
   const { data, loading, reload } = useAsyncResource(loader, EMPTY);
   useRefreshOnFocus(reload);

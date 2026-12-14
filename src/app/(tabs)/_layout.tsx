@@ -29,16 +29,37 @@ export default function TabsLayout() {
         options={{
           title: 'Таймер',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'timer' : 'timer-outline'} size={22} color={typeof color === 'string' ? color : colors.textSecondary} />
+            <Ionicons
+              name={focused ? 'timer' : 'timer-outline'}
+              size={22}
+              color={typeof color === 'string' ? color : colors.textSecondary}
+            />
           ),
         }}
       />
       <Tabs.Screen
-        name="calendar"
+        name="progress"
         options={{
-          title: 'Календарь',
+          title: 'Прогресс',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={21} color={typeof color === 'string' ? color : colors.textSecondary} />
+            <Ionicons
+              name={focused ? 'stats-chart' : 'stats-chart-outline'}
+              size={21}
+              color={typeof color === 'string' ? color : colors.textSecondary}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="goals"
+        options={{
+          title: 'Цели',
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? 'flag' : 'flag-outline'}
+              size={21}
+              color={typeof color === 'string' ? color : colors.textSecondary}
+            />
           ),
         }}
       />
@@ -47,7 +68,11 @@ export default function TabsLayout() {
         options={{
           title: 'Настройки',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'options' : 'options-outline'} size={22} color={typeof color === 'string' ? color : colors.textSecondary} />
+            <Ionicons
+              name={focused ? 'options' : 'options-outline'}
+              size={22}
+              color={typeof color === 'string' ? color : colors.textSecondary}
+            />
           ),
         }}
       />
@@ -57,8 +82,8 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   label: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '600',
-    letterSpacing: 0.2,
+    letterSpacing: 0.1,
   },
 });
