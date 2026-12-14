@@ -1,6 +1,6 @@
 import { getDatabase } from '@/db/database';
 import { DEFAULT_SETTINGS, type AppSettings } from '@/models/settings';
-import { THEME_IDS, type ThemeId } from '@/theme/palettes';
+import { isThemeId } from '@/theme/palettes';
 
 type SettingKey = keyof AppSettings;
 
@@ -45,8 +45,8 @@ function applySetting(settings: AppSettings, key: SettingKey, rawValue: string):
       if (typeof value === 'boolean') settings.onboardingCompleted = value;
       break;
     case 'themeId':
-      if (typeof value === 'string' && (THEME_IDS as readonly string[]).includes(value)) {
-        settings.themeId = value as ThemeId;
+      if (isThemeId(value)) {
+        settings.themeId = value;
       }
       break;
     case 'cyberThemeUnlocked':

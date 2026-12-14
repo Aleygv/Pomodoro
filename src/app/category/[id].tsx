@@ -528,7 +528,7 @@ const createStyles = (colors: Palette) =>
   },
   panel: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: colors.hud ? colors.cardRadius : radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.hairline,
     padding: spacing.lg,

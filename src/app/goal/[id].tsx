@@ -543,7 +543,7 @@ const createStyles = (colors: Palette) =>
   },
   panel: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: colors.hud ? colors.cardRadius : radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.hairline,
     padding: spacing.lg,
@@ -552,7 +552,7 @@ const createStyles = (colors: Palette) =>
   progressCard: {
     gap: spacing.sm,
     padding: spacing.lg,
-    borderRadius: radius.lg,
+    borderRadius: colors.hud ? colors.cardRadius : radius.lg,
     backgroundColor: colors.surfaceSunken,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.hairline,

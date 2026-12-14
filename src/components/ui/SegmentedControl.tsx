@@ -59,20 +59,28 @@ const createStyles = (colors: Palette) =>
     container: {
       flexDirection: 'row',
       padding: 3,
-      borderRadius: radius.pill,
+      borderRadius: colors.hud ? 2 : radius.pill,
       backgroundColor: colors.surfaceSunken,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: colors.hairline,
+      borderColor: colors.hud ? colors.hairlineStrong : colors.hairline,
     },
     segment: {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
       paddingVertical: spacing.sm,
-      borderRadius: radius.pill,
+      borderRadius: colors.hud ? 1 : radius.pill,
     },
     segmentActive: {
-      backgroundColor: colors.surfaceElevated,
+      backgroundColor: colors.hud ? colors.accent : colors.surfaceElevated,
+      ...(colors.hud
+        ? {
+            shadowColor: colors.glow,
+            shadowOpacity: colors.glowOpacity,
+            shadowRadius: 10,
+            shadowOffset: { width: 0, height: 0 },
+          }
+        : {}),
     },
     pressed: {
       opacity: 0.7,
@@ -83,6 +91,8 @@ const createStyles = (colors: Palette) =>
       color: colors.textTertiary,
     },
     labelActive: {
-      color: colors.textPrimary,
+      color: colors.hud ? colors.textPrimary : colors.textPrimary,
+      fontWeight: colors.hud ? '700' : '600',
+      letterSpacing: colors.hud ? 0.6 : 0,
     },
   });

@@ -1,6 +1,13 @@
 import { Platform } from 'react-native';
 
-export type ThemeId = 'oled' | 'cyberpunk';
+/**
+ * Single source of truth for the theme union: the id list below, the `ThemeId`
+ * type and the picker all derive from it. Adding a theme means adding its id
+ * here and its palette object at the bottom of the file — nothing else.
+ */
+const THEME_ID_LIST = ['oled', 'cyberpunk'] as const;
+
+export type ThemeId = (typeof THEME_ID_LIST)[number];
 
 /**
  * Semantic colour + shape tokens. Every component reads these through
@@ -13,6 +20,8 @@ export type ThemeId = 'oled' | 'cyberpunk';
 export type Palette = {
   id: ThemeId;
   label: string;
+  /** One-line explanation shown under the name in the theme picker. */
+  description: string;
 
   background: string;
   surface: string;
@@ -29,9 +38,19 @@ export type Palette = {
 
   accent: string;
   accentSecondary: string;
+  /** Third highlight colour; Cyberpunk uses it for chips and micro labels. */
+  accentTertiary: string;
   danger: string;
   warning: string;
   success: string;
+
+  /**
+   * Colour of the main action button (Старт / Пауза). `null` means "follow the
+   * selected category", which is what the OLED theme does.
+   */
+  actionAccent: string | null;
+  /** Active tab icon + label colour. */
+  tabBarActive: string;
 
   scrim: string;
   tabBar: string;
@@ -49,11 +68,20 @@ export type Palette = {
   timerFont: string | undefined;
   timerWeight: '200' | '400' | '600' | '700';
   timerLetterSpacing: number;
+  timerFontSize: number;
+  timerLineHeight: number;
 
   /** Draw HUD brackets, ticks and labels on the timer screen. */
   hud: boolean;
   /** Uppercase, wide-tracked micro labels (SYS.POMODORO, TIMER_01). */
   monoLabelFont: string | undefined;
+  /** Watermark block in the top-right corner of every screen. */
+  watermark: { title: string; subtitle: string } | null;
+  /**
+   * Hidden from the theme picker until the easter-egg quiz is solved. The
+   * unlock flag in settings is global, so every hidden theme opens at once.
+   */
+  hidden: boolean;
 };
 
 const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' });
@@ -61,6 +89,7 @@ const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'mon
 export const oledPalette: Palette = {
   id: 'oled',
   label: 'True OLED',
+  description: 'Чистый чёрный, минимум цвета',
 
   background: '#000000',
   surface: '#0B0B0C',
@@ -77,9 +106,13 @@ export const oledPalette: Palette = {
 
   accent: '#FF6B4A',
   accentSecondary: '#38BDF8',
+  accentTertiary: '#FFB020',
   danger: '#FF453A',
   warning: '#FFB020',
   success: '#32D74B',
+
+  actionAccent: null,
+  tabBarActive: '#F5F5F7',
 
   scrim: 'rgba(0, 0, 0, 0.65)',
   tabBar: 'rgba(6, 6, 7, 0.94)',
@@ -94,55 +127,72 @@ export const oledPalette: Palette = {
   timerFont: undefined,
   timerWeight: '200',
   timerLetterSpacing: -2,
+  timerFontSize: 62,
+  timerLineHeight: 70,
 
   hud: false,
   monoLabelFont: MONO,
+  watermark: null,
+  hidden: false,
 };
 
 /**
- * Night City: deep teal glass, neon yellow primary, cyan secondary.
- * Values are tuned for readability on OLED — nothing is pure #FFFFFF, so the
- * glow reads as light rather than as flat white.
+ * Night City / Arasaka console: near-black teal glass, crimson primary arc,
+ * cyan telemetry and amber chips. Every panel is chamfered and framed, so the
+ * shape tokens matter as much as the colours here.
  */
 export const cyberpunkPalette: Palette = {
   id: 'cyberpunk',
   label: 'Cyberpunk 2077',
+  description: 'Night City, неон и HUD',
 
-  background: '#04121A',
-  surface: '#0A1E28',
-  surfaceElevated: '#102C38',
-  surfaceSunken: '#030C12',
+  background: '#050A0D',
+  surface: '#0A1418',
+  surfaceElevated: '#0E1E24',
+  surfaceSunken: '#040A0D',
 
-  hairline: 'rgba(0, 240, 255, 0.16)',
-  hairlineStrong: 'rgba(0, 240, 255, 0.36)',
+  hairline: 'rgba(0, 240, 255, 0.18)',
+  hairlineStrong: 'rgba(0, 240, 255, 0.42)',
 
   textPrimary: '#EAFBFF',
   textSecondary: '#8FB6C2',
-  textTertiary: '#5A7C88',
-  textInverse: '#04121A',
+  textTertiary: '#54747F',
+  textInverse: '#050A0D',
 
-  accent: '#FCEE0A',
+  accent: '#FF2A6D',
   accentSecondary: '#00F0FF',
+  accentTertiary: '#FCEE0A',
   danger: '#FF2A6D',
   warning: '#FFB020',
   success: '#00FFA3',
 
-  scrim: 'rgba(2, 10, 14, 0.72)',
-  tabBar: 'rgba(5, 18, 24, 0.96)',
+  // The reference art pairs a crimson arc with an amber action button.
+  actionAccent: '#FCEE0A',
+  tabBarActive: '#FF2A6D',
 
-  glow: '#FCEE0A',
-  glowOpacity: 0.55,
+  scrim: 'rgba(2, 8, 11, 0.78)',
+  tabBar: 'rgba(4, 12, 16, 0.97)',
+
+  glow: '#FF2A6D',
+  glowOpacity: 0.6,
 
   chamfer: 14,
-  cardRadius: 4,
-  buttonRadius: 4,
+  cardRadius: 2,
+  buttonRadius: 2,
 
   timerFont: MONO,
   timerWeight: '700',
-  timerLetterSpacing: 1,
+  timerLetterSpacing: 2,
+  timerFontSize: 58,
+  timerLineHeight: 66,
 
   hud: true,
   monoLabelFont: MONO,
+  watermark: {
+    title: 'ARASAKA // CORP_TELEMETRY',
+    subtitle: 'SYS.LOG // ARCHIVE_2026',
+  },
+  hidden: true,
 };
 
 export const palettes: Record<ThemeId, Palette> = {
@@ -150,4 +200,18 @@ export const palettes: Record<ThemeId, Palette> = {
   cyberpunk: cyberpunkPalette,
 };
 
-export const THEME_IDS: readonly ThemeId[] = ['oled', 'cyberpunk'];
+export const THEME_IDS: readonly ThemeId[] = THEME_ID_LIST;
+
+/**
+ * Themes the picker should offer. Hidden themes appear only after the easter
+ * egg is solved; adding a theme needs no change here or in the settings screen.
+ */
+export function availableThemes(unlocked: boolean): Palette[] {
+  return THEME_IDS.map((id) => palettes[id]).filter(
+    (palette) => !palette.hidden || unlocked
+  );
+}
+
+export function isThemeId(value: unknown): value is ThemeId {
+  return typeof value === 'string' && (THEME_IDS as readonly string[]).includes(value);
+}

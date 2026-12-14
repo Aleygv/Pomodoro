@@ -86,7 +86,7 @@ export function CategoryChips({
   );
 }
 
-const createStyles = (_colors: Palette) =>
+const createStyles = (colors: Palette) =>
   StyleSheet.create({
     scroll: {
       marginHorizontal: -spacing.xl,
@@ -101,7 +101,7 @@ const createStyles = (_colors: Palette) =>
       gap: spacing.sm,
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.sm + 2,
-      borderRadius: radius.pill,
+      borderRadius: colors.hud ? 1 : radius.pill,
       borderWidth: StyleSheet.hairlineWidth,
     },
     dimmed: {
@@ -114,6 +114,7 @@ const createStyles = (_colors: Palette) =>
       ...typography.caption,
       fontWeight: '600',
       maxWidth: 160,
+      letterSpacing: colors.hud ? 0.5 : 0,
     },
     labelActive: {
       fontWeight: '700',

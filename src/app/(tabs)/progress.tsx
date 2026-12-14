@@ -6,6 +6,7 @@ import { MonthGrid } from '@/components/calendar/MonthGrid';
 import { DayDetailSheet } from '@/components/progress/DayDetailSheet';
 import { WeekBars } from '@/components/progress/WeekBars';
 import { YearHeatmap } from '@/components/progress/YearHeatmap';
+import { PanelFrame } from '@/components/cyber/PanelFrame';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SegmentedControl, type SegmentedOption } from '@/components/ui/SegmentedControl';
@@ -162,6 +163,7 @@ export default function ProgressScreen() {
         </View>
 
         <View style={styles.viewCard}>
+            <PanelFrame />
           {mode === 'week' ? (
             <WeekBars
               days={weekDays}
@@ -198,6 +200,7 @@ export default function ProgressScreen() {
           <View>
             <Text style={styles.sectionLabel}>По категориям</Text>
             <View style={styles.categoryCard}>
+            <PanelFrame />
               {periodTotals.map((total) => {
                 const share = activity.totalSec > 0 ? total.totalSec / activity.totalSec : 0;
                 return (
@@ -283,7 +286,7 @@ const createStyles = (colors: Palette) =>
   },
   viewCard: {
     backgroundColor: colors.surfaceSunken,
-    borderRadius: radius.lg,
+    borderRadius: colors.hud ? colors.cardRadius : radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.hairline,
     padding: spacing.md,
@@ -297,7 +300,7 @@ const createStyles = (colors: Palette) =>
     gap: spacing.md,
     padding: spacing.lg,
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: colors.hud ? colors.cardRadius : radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.hairline,
   },

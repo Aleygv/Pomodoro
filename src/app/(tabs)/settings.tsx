@@ -9,6 +9,7 @@ import { CyberQuiz } from '@/components/CyberQuiz';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { PanelFrame } from '@/components/cyber/PanelFrame';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { StepperField } from '@/components/ui/StepperField';
 import { SwitchRow } from '@/components/ui/SwitchRow';
@@ -21,7 +22,7 @@ import { useCategories } from '@/store/categories';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import { radius, spacing, typography } from '@/theme';
-import type { Palette } from '@/theme/palettes';
+import { availableThemes, type Palette } from '@/theme/palettes';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 
 type DialogState =
@@ -141,29 +142,26 @@ export default function SettingsScreen() {
         <View>
           <SectionHeader title="Оформление" />
           <View style={styles.panel}>
-            {settings.cyberThemeUnlocked ? (
+            <PanelFrame />
+            <View style={styles.themeRow}>
+              <Text style={styles.themeLabel}>Тема приложения</Text>
+              <Text style={styles.mutedText}>Выберите оформление</Text>
+            </View>
+            <View style={styles.themeOptions}>
+              {availableThemes(settings.cyberThemeUnlocked).map((palette) => (
+                <ThemeOption
+                  key={palette.id}
+                  label={palette.label}
+                  description={palette.description}
+                  selected={settings.themeId === palette.id}
+                  onPress={() => void update({ themeId: palette.id })}
+                />
+              ))}
+            </View>
+
+            {settings.cyberThemeUnlocked ? null : (
               <>
-                <View style={styles.themeRow}>
-                  <Text style={styles.themeLabel}>Тема приложения</Text>
-                  <Text style={styles.mutedText}>Выберите оформление</Text>
-                </View>
-                <View style={styles.themeOptions}>
-                  <ThemeOption
-                    label="True OLED"
-                    description="Чистый чёрный, минимум цвета"
-                    selected={settings.themeId === 'oled'}
-                    onPress={() => void update({ themeId: 'oled' })}
-                  />
-                  <ThemeOption
-                    label="Cyberpunk 2077"
-                    description="Night City, неон и HUD"
-                    selected={settings.themeId === 'cyberpunk'}
-                    onPress={() => void update({ themeId: 'cyberpunk' })}
-                  />
-                </View>
-              </>
-            ) : (
-              <>
+                <View style={styles.divider} />
                 <DataAction
                   icon="sparkles-outline"
                   title="Кибер-викторина"
@@ -184,6 +182,7 @@ export default function SettingsScreen() {
         <View>
           <SectionHeader title="Поведение" />
           <View style={styles.panel}>
+            <PanelFrame />
             <SwitchRow
               label="Звук по завершении"
               helper="Сигнал в конце рабочего интервала и перерыва"
@@ -227,6 +226,7 @@ export default function SettingsScreen() {
         <View>
           <SectionHeader title="Данные" />
           <View style={styles.panel}>
+            <PanelFrame />
             <DataAction
               icon="arrow-up-circle-outline"
               title="Экспорт данных (JSON)"
@@ -398,7 +398,7 @@ const createStyles = (colors: Palette) =>
   },
   panel: {
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: colors.hud ? colors.cardRadius : radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.hairline,
     padding: spacing.lg,
@@ -414,10 +414,10 @@ const createStyles = (colors: Palette) =>
     gap: spacing.xs,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceElevated,
+    borderRadius: colors.hud ? colors.buttonRadius : radius.pill,
+    backgroundColor: colors.hud ? colors.surface : colors.surfaceElevated,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairlineStrong,
+    borderColor: colors.hud ? colors.accentSecondary : colors.hairlineStrong,
   },
   addButtonLabel: {
     ...typography.caption,
@@ -444,7 +444,7 @@ const createStyles = (colors: Palette) =>
   emptyState: {
     gap: spacing.xs,
     padding: spacing.lg,
-    borderRadius: radius.lg,
+    borderRadius: colors.hud ? colors.cardRadius : radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderStyle: 'dashed',
     borderColor: colors.hairlineStrong,

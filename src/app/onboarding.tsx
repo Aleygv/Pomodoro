@@ -6,6 +6,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
+import { CyberBackground } from '@/components/cyber/CyberBackground';
 import { ensureNotificationsReady } from '@/lib/notifications';
 import {
   openAppNotificationSettings,
@@ -99,6 +100,7 @@ export default function OnboardingScreen() {
 
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+      <CyberBackground />
       <View style={styles.header}>
         <View style={styles.dots}>
           {STEPS.map((item, index) => (
@@ -263,7 +265,7 @@ const createStyles = (colors: Palette) =>
   iconWrap: {
     width: 84,
     height: 84,
-    borderRadius: radius.xl,
+    borderRadius: colors.hud ? colors.cardRadius : radius.xl,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surface,
@@ -308,7 +310,7 @@ const createStyles = (colors: Palette) =>
   hintCard: {
     gap: spacing.xs,
     padding: spacing.lg,
-    borderRadius: radius.lg,
+    borderRadius: colors.hud ? colors.cardRadius : radius.lg,
     backgroundColor: colors.surfaceSunken,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.hairline,

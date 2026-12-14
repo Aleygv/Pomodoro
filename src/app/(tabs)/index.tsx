@@ -62,7 +62,9 @@ export default function TimerScreen() {
 
   const accent = category?.colorHex ?? theme.accent;
   const inBreak = phase ? isBreakPhase(phase) : false;
-  const isCyber = theme.id === 'cyberpunk';
+  // Themes may decouple telemetry colour (the ring) from the action colour, as
+  // the Cyberpunk reference art does: crimson arc, amber button.
+  const actionColor = theme.actionAccent ?? accent;
 
   const plannedSec = Math.round((timer.state?.plannedDurationMs ?? 0) / 1000);
   // Half of the interval is the floor: 5 of 50 minutes must not reach statistics.
@@ -155,11 +157,11 @@ export default function TimerScreen() {
         </>
       ) : null}
 
-      {/* Cyberpunk backdrop: deep teal gradient stand-in plus a faint grid. */}
-      {isCyber && !category?.backgroundImagePath ? (
+      {/* Theme backdrop: soft accent glows behind the timer. */}
+      {theme.hud && !category?.backgroundImagePath ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <View style={styles.cyberGlowTop} />
-          <View style={styles.cyberGlowBottom} />
+          <View style={[styles.hudGlowTop, { backgroundColor: theme.accent }]} />
+          <View style={[styles.hudGlowBottom, { backgroundColor: theme.accentSecondary }]} />
         </View>
       ) : null}
 
@@ -199,29 +201,37 @@ export default function TimerScreen() {
                 style={[
                   styles.phaseLabel,
                   { color: accent },
-                  isCyber && styles.phaseLabelCyber,
+                  theme.hud && styles.phaseLabelHud,
                 ]}>
                 {(phase ? PHASE_LABELS[phase] : 'Фокус').toUpperCase()}
               </Text>
 
               <View style={styles.ringArea}>
-                <HudDecor
-                  leftLabel="SYS.POMODORO"
-                  rightLabel={`TIMER_0${pomodoroNumber}`}
-                  ringSize={RING_SIZE}
-                  accent={accent}
-                />
+                {theme.hud ? (
+                  <HudDecor
+                    leftLabel="SYS.POMODORO"
+                    rightLabel={`TIMER_0${pomodoroNumber}`}
+                    ringSize={RING_SIZE}
+                    accent={accent}
+                  />
+                ) : null}
                 <ProgressRing
                   progress={progress}
                   color={accent}
                   trackColor={surface.track}
-                  glow={isCyber}
-                  glowColor={accent}>
+                  glow={theme.glowOpacity > 0}
+                  glowColor={theme.glow}>
                   <Text
                     style={[
                       styles.clock,
-                      { color: surface.textPrimary },
-                      isCyber && styles.clockCyber,
+                      {
+                        color: surface.textPrimary,
+                        fontFamily: theme.timerFont,
+                        fontWeight: theme.timerWeight,
+                        letterSpacing: theme.timerLetterSpacing,
+                        fontSize: theme.timerFontSize,
+                        lineHeight: theme.timerLineHeight,
+                      },
                     ]}
                     accessibilityLabel={`Осталось ${formatClock(remainingMs / 1000)}`}>
                     {formatClock(remainingMs / 1000)}
@@ -275,17 +285,21 @@ export default function TimerScreen() {
                 onPress={handlePrimary}
                 style={({ pressed }) => [
                   styles.primaryButton,
-                  { backgroundColor: accent },
-                  isCyber && styles.primaryButtonCyber,
+                  { backgroundColor: actionColor },
                   pressed && styles.pressed,
                 ]}>
                 <Ionicons
                   name={isRunning ? 'pause' : 'play'}
                   size={22}
-                  color="#08080A"
+                  color={theme.textInverse}
                   style={isRunning ? undefined : styles.playIcon}
                 />
-                <Text style={[styles.primaryLabel, isCyber && styles.primaryLabelCyber]}>
+                <Text
+                  style={[
+                    styles.primaryLabel,
+                    { color: theme.textInverse },
+                    theme.hud && styles.primaryLabelHud,
+                  ]}>
                   {primaryLabel}
                 </Text>
               </Pressable>
@@ -388,21 +402,21 @@ const createStyles = (colors: Palette) =>
     safe: {
       flex: 1,
     },
-    cyberGlowTop: {
+    hudGlowTop: {
       position: 'absolute',
       top: 0,
       left: 0,
       right: 0,
       height: '45%',
-      backgroundColor: 'rgba(0, 240, 255, 0.07)',
+      opacity: 0.07,
     },
-    cyberGlowBottom: {
+    hudGlowBottom: {
       position: 'absolute',
       bottom: 0,
       left: 0,
       right: 0,
       height: '35%',
-      backgroundColor: 'rgba(252, 238, 10, 0.045)',
+      opacity: 0.045,
     },
     topBar: {
       paddingTop: spacing.sm,
@@ -418,7 +432,7 @@ const createStyles = (colors: Palette) =>
       ...typography.label,
       letterSpacing: 3,
     },
-    phaseLabelCyber: {
+    phaseLabelHud: {
       letterSpacing: 5,
       fontSize: 13,
     },
@@ -429,18 +443,7 @@ const createStyles = (colors: Palette) =>
       justifyContent: 'center',
     },
     clock: {
-      fontSize: 62,
-      lineHeight: 70,
-      fontWeight: '200',
-      letterSpacing: -2,
       fontVariant: ['tabular-nums'],
-    },
-    clockCyber: {
-      fontSize: 58,
-      lineHeight: 66,
-      fontWeight: '700',
-      letterSpacing: 2,
-      fontFamily: colors.monoLabelFont,
     },
     ringCaption: {
       ...typography.caption,
@@ -483,15 +486,18 @@ const createStyles = (colors: Palette) =>
       gap: spacing.sm,
       alignSelf: 'stretch',
       minHeight: 58,
-      borderRadius: colors.buttonRadius === 4 ? 4 : radius.pill,
-    },
-    primaryButtonCyber: {
-      borderRadius: 0,
-      shadowColor: colors.glow,
-      shadowOpacity: colors.glowOpacity,
-      shadowRadius: 18,
-      shadowOffset: { width: 0, height: 0 },
-      elevation: 8,
+      borderRadius: colors.chamfer > 0 ? colors.buttonRadius : radius.pill,
+      ...(colors.glowOpacity > 0
+        ? {
+            borderWidth: 1,
+            borderColor: withAlpha(colors.textPrimary, 0.35),
+            shadowColor: colors.glow,
+            shadowOpacity: colors.glowOpacity,
+            shadowRadius: 18,
+            shadowOffset: { width: 0, height: 0 },
+            elevation: 8,
+          }
+        : {}),
     },
     playIcon: {
       marginLeft: 3,
@@ -499,9 +505,8 @@ const createStyles = (colors: Palette) =>
     primaryLabel: {
       ...typography.bodyStrong,
       fontSize: 17,
-      color: '#08080A',
     },
-    primaryLabelCyber: {
+    primaryLabelHud: {
       letterSpacing: 1.5,
       textTransform: 'uppercase',
     },

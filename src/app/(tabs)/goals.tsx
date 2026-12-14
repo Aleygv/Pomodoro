@@ -115,7 +115,7 @@ const createStyles = (colors: Palette) =>
     alignItems: 'center',
     gap: spacing.sm,
     padding: spacing.xl,
-    borderRadius: radius.lg,
+    borderRadius: colors.hud ? colors.cardRadius : radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     borderStyle: 'dashed',
     borderColor: colors.hairlineStrong,

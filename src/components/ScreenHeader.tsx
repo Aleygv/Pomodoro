@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { spacing, typography } from '@/theme';
+import { CyberWatermark } from '@/components/cyber/CyberWatermark';
+import { HoloFlicker } from '@/components/cyber/HoloFlicker';
+import { spacing, typography, withAlpha } from '@/theme';
 import type { Palette } from '@/theme/palettes';
-import { useThemedStyles } from '@/theme/ThemeProvider';
+import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 
 type ScreenHeaderProps = {
   title: string;
@@ -12,15 +14,23 @@ type ScreenHeaderProps = {
 };
 
 export function ScreenHeader({ title, subtitle, accessory }: ScreenHeaderProps) {
+  const theme = useTheme();
   const styles = useThemedStyles(createStyles);
 
   return (
     <View style={styles.container}>
       <View style={styles.textBlock}>
-        <Text style={styles.title}>{title}</Text>
+        <Text style={[styles.title, theme.hud && styles.titleHud]}>{title}</Text>
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
-      {accessory}
+
+      {theme.watermark ? (
+        <HoloFlicker>
+          <CyberWatermark />
+        </HoloFlicker>
+      ) : (
+        accessory
+      )}
     </View>
   );
 }
@@ -42,6 +52,12 @@ const createStyles = (colors: Palette) =>
     title: {
       ...typography.title,
       color: colors.textPrimary,
+    },
+    titleHud: {
+      letterSpacing: -0.2,
+      textShadowColor: withAlpha(colors.accentSecondary, 0.35),
+      textShadowRadius: 12,
+      textShadowOffset: { width: 0, height: 0 },
     },
     subtitle: {
       ...typography.caption,

@@ -4,12 +4,14 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
+import { CyberBackground } from '@/components/cyber/CyberBackground';
 import { successFeedback, tapFeedback, warningFeedback } from '@/lib/feedback';
 import { CYBER_QUIZ, correctCount, isQuizComplete } from '@/lib/quizQuestions';
 import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import { radius, spacing, typography, withAlpha } from '@/theme';
 import type { Palette } from '@/theme/palettes';
+import { THEME_IDS, palettes } from '@/theme/palettes';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 
 type CyberQuizProps = {
@@ -37,8 +39,13 @@ export function CyberQuiz({ onClose }: CyberQuizProps) {
     setChecked(true);
     if (isQuizComplete(answers)) {
       successFeedback(settings.hapticsEnabled);
-      void update({ cyberThemeUnlocked: true, themeId: 'cyberpunk' });
-      showToast('Тема Cyberpunk 2077 разблокирована');
+      // Switch straight to the first theme this quiz unlocks.
+      const reward = THEME_IDS.map((id) => palettes[id]).find((palette) => palette.hidden);
+      void update({
+        cyberThemeUnlocked: true,
+        themeId: reward?.id ?? settings.themeId,
+      });
+      showToast(`Тема ${reward?.label ?? 'Cyberpunk 2077'} разблокирована`);
       onClose();
       return;
     }
@@ -47,6 +54,7 @@ export function CyberQuiz({ onClose }: CyberQuizProps) {
 
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+      <CyberBackground />
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"

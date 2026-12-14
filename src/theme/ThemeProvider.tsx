@@ -5,22 +5,20 @@ import {
   type PropsWithChildren,
 } from 'react';
 
-import { oledPalette, palettes, type Palette, type ThemeId } from '@/theme/palettes';
+import { isThemeId, oledPalette, palettes, type Palette } from '@/theme/palettes';
 
 const ThemeContext = createContext<Palette>(oledPalette);
 
 type ThemeProviderProps = PropsWithChildren<{
   /** Persisted theme id from settings; unknown values fall back to OLED. */
-  themeId: ThemeId | string | null | undefined;
+  themeId: string | null | undefined;
 }>;
 
 export function ThemeProvider({ themeId, children }: ThemeProviderProps) {
-  const palette = useMemo<Palette>(() => {
-    if (themeId && themeId in palettes) {
-      return palettes[themeId as ThemeId];
-    }
-    return oledPalette;
-  }, [themeId]);
+  const palette = useMemo<Palette>(
+    () => (isThemeId(themeId) ? palettes[themeId] : oledPalette),
+    [themeId]
+  );
 
   return <ThemeContext.Provider value={palette}>{children}</ThemeContext.Provider>;
 }

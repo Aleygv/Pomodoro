@@ -2,6 +2,7 @@ import type { Category } from '@/models/category';
 import { DEFAULT_SETTINGS, type AppSettings } from '@/models/settings';
 import type { Session, SessionPhase, SessionStatus } from '@/models/session';
 import { isValidHexColor } from '@/theme';
+import { isThemeId } from '@/theme/palettes';
 
 export const BACKUP_FORMAT = 'pomodoro-oled-backup';
 export const BACKUP_VERSION = 1;
@@ -185,10 +186,7 @@ function parseSettings(value: unknown): AppSettings {
       typeof value.onboardingCompleted === 'boolean'
         ? value.onboardingCompleted
         : DEFAULT_SETTINGS.onboardingCompleted,
-    themeId:
-      value.themeId === 'oled' || value.themeId === 'cyberpunk'
-        ? value.themeId
-        : DEFAULT_SETTINGS.themeId,
+    themeId: isThemeId(value.themeId) ? value.themeId : DEFAULT_SETTINGS.themeId,
     cyberThemeUnlocked:
       typeof value.cyberThemeUnlocked === 'boolean'
         ? value.cyberThemeUnlocked

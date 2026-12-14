@@ -14,17 +14,17 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: theme.id === 'cyberpunk' ? theme.accent : theme.textPrimary,
+        tabBarActiveTintColor: theme.tabBarActive,
         tabBarInactiveTintColor: theme.textTertiary,
         tabBarStyle: {
           backgroundColor: theme.tabBar,
           borderTopWidth: StyleSheet.hairlineWidth,
-          borderTopColor: theme.id === 'cyberpunk' ? theme.hairlineStrong : theme.hairline,
+          borderTopColor: theme.hud ? theme.hairlineStrong : theme.hairline,
           height: layout.tabBarHeight + insets.bottom,
           paddingTop: 6,
           paddingBottom: Math.max(insets.bottom, 6),
         },
-        tabBarLabelStyle: styles.label,
+        tabBarLabelStyle: [styles.label, theme.hud && styles.labelHud],
       }}>
       <Tabs.Screen
         name="index"
@@ -87,5 +87,10 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '600',
     letterSpacing: 0.1,
+  },
+  labelHud: {
+    fontSize: 9,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
 });
