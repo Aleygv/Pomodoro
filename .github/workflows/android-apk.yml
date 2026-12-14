@@ -7,6 +7,7 @@ on:
     paths:
       - 'src/**'
       - 'assets/**'
+      - 'plugins/**'
       - 'app.json'
       - 'package.json'
       - 'package-lock.json'
@@ -57,7 +58,7 @@ jobs:
         run: npm test
 
       - name: Generate native Android project
-        run: npx expo prebuild --platform android --no-install
+        run: npx expo prebuild --platform android --clean --no-install
 
       - name: Make Gradle wrapper executable
         run: chmod +x android/gradlew
@@ -76,11 +77,14 @@ jobs:
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon --stacktrace
 
-      - name: Rename artifact
+      - name: Report APK size
         run: |
           VERSION=$(node -p "require('./app.json').expo.version")
-          cp android/app/build/outputs/apk/release/app-release.apk \
-             "pomodoro-oled-${VERSION}.apk"
+          SRC=android/app/build/outputs/apk/release/app-release.apk
+          ls -lh "$SRC"
+          cp "$SRC" "pomodoro-oled-${VERSION}.apk"
+          echo "### Pomodoro OLED ${VERSION}" >> "$GITHUB_STEP_SUMMARY"
+          echo "APK size: $(du -h "pomodoro-oled-${VERSION}.apk" | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK
         uses: actions/upload-artifact@v7

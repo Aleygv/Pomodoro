@@ -9,8 +9,11 @@ const { withAppBuildGradle } = require('expo/config-plugins');
  * file or directory".
  *
  * Pointing the CMake staging directory at a short root path (C:/cxx) leaves
- * enough headroom. This is applied as a config plugin so `expo prebuild` keeps
- * it after regenerating the native project.
+ * enough headroom. Applied as a config plugin so `expo prebuild` keeps it after
+ * regenerating the native project.
+ *
+ * Only applied on Windows: Linux and macOS allow long paths, and a literal
+ * `C:/cxx` there would create a junk directory named `C:` inside the project.
  */
 const STAGING_DIRECTORY = 'C:/cxx';
 
@@ -27,6 +30,10 @@ android {
 `;
 
 module.exports = function withShortCmakeStaging(config) {
+  if (process.platform !== 'win32') {
+    return config;
+  }
+
   return withAppBuildGradle(config, (config) => {
     if (config.modResults.language !== 'groovy') {
       return config;
