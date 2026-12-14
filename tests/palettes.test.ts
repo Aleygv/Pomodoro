@@ -60,8 +60,8 @@ test('each completion sound maps to a bundled asset', () => {
 });
 
 test('hidden themes stay locked until the quiz is solved', () => {
-  const locked = availableThemes(false);
-  const unlocked = availableThemes(true);
+  const locked = availableThemes([]);
+  const unlocked = availableThemes(THEME_IDS as string[]);
 
   assert.ok(locked.length >= 1, 'at least one theme is always available');
   assert.ok(locked.every((palette) => !palette.hidden));
@@ -74,27 +74,38 @@ test('hidden themes stay locked until the quiz is solved', () => {
   );
 });
 
+test('unlocking one hidden theme does not unlock the others', () => {
+  const unlocked = availableThemes(['cyberpunk']);
+  const ids = unlocked.map((palette) => palette.id);
+
+  assert.ok(ids.includes('cyberpunk'));
+  assert.ok(!ids.includes('eldenring'));
+  assert.ok(ids.includes('oled'));
+});
+
 test('the default theme is never hidden', () => {
-  const first = availableThemes(false)[0];
+  const first = availableThemes([])[0];
   assert.equal(first.id, 'oled');
 });
 
 test('a locked hidden theme never renders, whatever the settings say', () => {
   // The persisted id can say "cyberpunk" (stale row, hand-edited backup), but
-  // without the unlock flag the app must still paint the default palette.
-  assert.equal(resolvePalette('cyberpunk', false).id, 'oled');
-  assert.equal(resolvePalette('cyberpunk', true).id, 'cyberpunk');
+  // without an unlock entry the app must still paint the default palette.
+  assert.equal(resolvePalette('cyberpunk', []).id, 'oled');
+  assert.equal(resolvePalette('cyberpunk', ['cyberpunk']).id, 'cyberpunk');
+  // Unlocking Elden Ring must not paint Cyberpunk.
+  assert.equal(resolvePalette('cyberpunk', ['eldenring']).id, 'oled');
 });
 
 test('unlocked and visible themes resolve to themselves', () => {
   for (const id of THEME_IDS) {
     const palette = palettes[id];
-    assert.equal(resolvePalette(id, palette.hidden).id, id);
+    assert.equal(resolvePalette(id, [id]).id, id);
   }
 });
 
 test('unknown or missing ids fall back to the default palette', () => {
   for (const value of ['neon', '', null, undefined, 42, {}]) {
-    assert.equal(resolvePalette(value, true).id, 'oled');
+    assert.equal(resolvePalette(value, THEME_IDS as string[]).id, 'oled');
   }
 });

@@ -14,10 +14,13 @@ export type AppSettings = {
   lastSelectedCategoryId: string | null;
   /** Set once the first-run explanation and permission steps were shown. */
   onboardingCompleted: boolean;
-  /** Active colour theme. Cyberpunk only becomes selectable after the quiz. */
+  /** Active colour theme. Hidden themes become selectable only after their quiz. */
   themeId: ThemeId;
-  /** Easter egg: unlocks the Cyberpunk theme picker. */
-  cyberThemeUnlocked: boolean;
+  /**
+   * Themes unlocked by passing an easter-egg quiz. A list rather than a flag so
+   * adding another hidden theme needs no settings migration.
+   */
+  unlockedThemeIds: string[];
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -27,5 +30,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   lastSelectedCategoryId: null,
   onboardingCompleted: false,
   themeId: 'oled',
-  cyberThemeUnlocked: false,
+  unlockedThemeIds: [],
 };

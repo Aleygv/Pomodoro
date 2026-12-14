@@ -163,7 +163,7 @@ export default function ProgressScreen() {
         </View>
 
         <View style={styles.viewCard}>
-            <PanelFrame />
+          <PanelFrame plus />
           {mode === 'week' ? (
             <WeekBars
               days={weekDays}
@@ -200,7 +200,7 @@ export default function ProgressScreen() {
           <View>
             <Text style={styles.sectionLabel}>По категориям</Text>
             <View style={styles.categoryCard}>
-            <PanelFrame />
+              <PanelFrame />
               {periodTotals.map((total) => {
                 const share = activity.totalSec > 0 ? total.totalSec / activity.totalSec : 0;
                 return (
@@ -261,12 +261,12 @@ const createStyles = (colors: Palette) =>
   navButton: {
     width: 40,
     height: 40,
-    borderRadius: radius.pill,
+    borderRadius: colors.hud ? 2 : radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
+    borderColor: colors.hud ? colors.hairlineStrong : colors.hairline,
   },
   pressed: {
     opacity: 0.7,

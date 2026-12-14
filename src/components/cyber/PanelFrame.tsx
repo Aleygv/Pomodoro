@@ -1,5 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
+
+import { HoloSweep } from '@/components/cyber/HoloSweep';
 
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -9,6 +12,12 @@ type PanelFrameProps = {
   size?: number;
   /** Also draw the chamfered corner cuts. */
   chamfer?: boolean;
+  /**
+   * Draw small "+" marks at the corners instead of brackets. Used by the
+   * calendar, where the reference art marks the plot corners rather than
+   * framing them.
+   */
+  plus?: boolean;
 };
 
 /**
@@ -19,8 +28,40 @@ type PanelFrameProps = {
  * first child of any container is enough to skin it — no wrapper component and
  * no closing-tag changes.
  */
-export function PanelFrame({ color, size = 13, chamfer = true }: PanelFrameProps) {
+export function PanelFrame({
+  color,
+  size = 13,
+  chamfer = true,
+  plus = false,
+}: PanelFrameProps) {
   const theme = useTheme();
+  const [blink] = useState(() => new Animated.Value(1));
+
+  useEffect(() => {
+    if (!theme.hud) {
+      return;
+    }
+    // Slow breathing of the frame corners, as if the panel were projected.
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(blink, {
+          toValue: 0.45,
+          duration: 1800,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(blink, {
+          toValue: 1,
+          duration: 1800,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.delay(2600),
+      ])
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [blink, theme.hud]);
 
   if (!theme.hud) {
     return null;
@@ -30,32 +71,62 @@ export function PanelFrame({ color, size = 13, chamfer = true }: PanelFrameProps
   const stroke = 1.5;
   const cut = chamfer ? theme.chamfer : 0;
 
+  if (plus) {
+    const marks = [
+      { top: 6, left: 6 },
+      { top: 6, right: 6 },
+      { bottom: 6, left: 6 },
+      { bottom: 6, right: 6 },
+    ];
+    return (
+      <>
+        {marks.map((position, index) => (
+          <Text
+            key={index}
+            pointerEvents="none"
+            style={[styles.plus, position, { color: accent }]}>
+            +
+          </Text>
+        ))}
+      </>
+    );
+  }
+
   return (
     <>
-      <View pointerEvents="none" style={[styles.corner, { top: 3, left: 3 }]}>
+      <HoloSweep color={accent} duration={3600} gap={2600} thickness={18} />
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.corner, styles.cornerGroup, { top: 3, left: 3, opacity: blink }]}>
         <Svg width={size} height={size}>
           <Line x1={0} y1={size} x2={0} y2={0} stroke={accent} strokeWidth={stroke} />
           <Line x1={0} y1={0} x2={size} y2={0} stroke={accent} strokeWidth={stroke} />
         </Svg>
-      </View>
-      <View pointerEvents="none" style={[styles.corner, { top: 3, right: 3 }]}>
+      </Animated.View>
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.corner, styles.cornerGroup, { top: 3, right: 3, opacity: blink }]}>
         <Svg width={size} height={size}>
           <Line x1={size} y1={0} x2={size} y2={size} stroke={accent} strokeWidth={stroke} />
           <Line x1={size} y1={0} x2={0} y2={0} stroke={accent} strokeWidth={stroke} />
         </Svg>
-      </View>
-      <View pointerEvents="none" style={[styles.corner, { bottom: 3, left: 3 }]}>
+      </Animated.View>
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.corner, styles.cornerGroup, { bottom: 3, left: 3, opacity: blink }]}>
         <Svg width={size} height={size}>
           <Line x1={0} y1={0} x2={0} y2={size} stroke={accent} strokeWidth={stroke} />
           <Line x1={0} y1={size} x2={size} y2={size} stroke={accent} strokeWidth={stroke} />
         </Svg>
-      </View>
-      <View pointerEvents="none" style={[styles.corner, { bottom: 3, right: 3 }]}>
+      </Animated.View>
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.corner, styles.cornerGroup, { bottom: 3, right: 3, opacity: blink }]}>
         <Svg width={size} height={size}>
           <Line x1={size} y1={size} x2={size} y2={0} stroke={accent} strokeWidth={stroke} />
           <Line x1={size} y1={size} x2={0} y2={size} stroke={accent} strokeWidth={stroke} />
         </Svg>
-      </View>
+      </Animated.View>
 
       {cut > 0 ? (
         <>
@@ -92,8 +163,19 @@ const styles = StyleSheet.create({
     position: 'absolute',
     zIndex: 3,
   },
+  cornerGroup: {
+    opacity: 0.75,
+  },
   notch: {
     position: 'absolute',
     zIndex: 2,
+  },
+  plus: {
+    position: 'absolute',
+    fontSize: 13,
+    lineHeight: 15,
+    fontWeight: '300',
+    zIndex: 3,
+    opacity: 0.6,
   },
 });

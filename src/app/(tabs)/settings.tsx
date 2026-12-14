@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CategoryCard } from '@/components/CategoryCard';
-import { CyberQuiz } from '@/components/CyberQuiz';
+import { ThemeQuizScreen } from '@/components/ThemeQuizScreen';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -23,6 +23,7 @@ import { useSettings } from '@/store/settings';
 import { useToast } from '@/store/toast';
 import { radius, spacing, typography } from '@/theme';
 import { availableThemes, type Palette } from '@/theme/palettes';
+import { QUIZZES, lockedQuizzes } from '@/lib/quizzes';
 import { useTheme, useThemedStyles } from '@/theme/ThemeProvider';
 
 type DialogState =
@@ -39,7 +40,7 @@ export default function SettingsScreen() {
 
   const [busy, setBusy] = useState<'export' | 'import' | null>(null);
   const [dialog, setDialog] = useState<DialogState>({ kind: 'none' });
-  const [quizVisible, setQuizVisible] = useState(false);
+  const [quizThemeId, setQuizThemeId] = useState<string | null>(null);
 
   const openCategory = (id: string) => {
     tapFeedback(settings.hapticsEnabled);
@@ -148,7 +149,7 @@ export default function SettingsScreen() {
               <Text style={styles.mutedText}>Выберите оформление</Text>
             </View>
             <View style={styles.themeOptions}>
-              {availableThemes(settings.cyberThemeUnlocked).map((palette) => (
+              {availableThemes(settings.unlockedThemeIds).map((palette) => (
                 <ThemeOption
                   key={palette.id}
                   label={palette.label}
@@ -159,23 +160,26 @@ export default function SettingsScreen() {
               ))}
             </View>
 
-            {settings.cyberThemeUnlocked ? null : (
+            {lockedQuizzes(settings.unlockedThemeIds).length > 0 ? (
               <>
                 <View style={styles.divider} />
-                <DataAction
-                  icon="sparkles-outline"
-                  title="Кибер-викторина"
-                  subtitle="Ответьте на вопросы по лору — откроется скрытая тема"
-                  onPress={() => {
-                    tapFeedback(settings.hapticsEnabled);
-                    setQuizVisible(true);
-                  }}
-                />
+                {lockedQuizzes(settings.unlockedThemeIds).map((quiz) => (
+                  <DataAction
+                    key={quiz.themeId}
+                    icon="sparkles-outline"
+                    title={quiz.title}
+                    subtitle={quiz.subtitle}
+                    onPress={() => {
+                      tapFeedback(settings.hapticsEnabled);
+                      setQuizThemeId(quiz.themeId);
+                    }}
+                  />
+                ))}
                 <Text style={styles.secretHint}>
-                  Пасхалка. Пройдите викторину без ошибок, чтобы разблокировать тему оформления.
+                  Пасхалки. Пройдите викторину, чтобы разблокировать тему оформления.
                 </Text>
               </>
-            )}
+            ) : null}
           </View>
         </View>
 
@@ -293,11 +297,16 @@ export default function SettingsScreen() {
       />
 
       <Modal
-        visible={quizVisible}
+        visible={quizThemeId !== null}
         animationType="slide"
         presentationStyle="fullScreen"
-        onRequestClose={() => setQuizVisible(false)}>
-        <CyberQuiz onClose={() => setQuizVisible(false)} />
+        onRequestClose={() => setQuizThemeId(null)}>
+        {quizThemeId ? (
+          <ThemeQuizScreen
+            quiz={QUIZZES.find((item) => item.themeId === quizThemeId) ?? QUIZZES[0]}
+            onClose={() => setQuizThemeId(null)}
+          />
+        ) : null}
       </Modal>
     </Screen>
   );

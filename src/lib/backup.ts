@@ -184,6 +184,10 @@ export async function restoreBackup(text: string): Promise<ImportResult> {
         ['hapticsEnabled', settings.hapticsEnabled],
         ['partialThresholdSec', settings.partialThresholdSec],
         ['lastSelectedCategoryId', settings.lastSelectedCategoryId],
+        // Restore the theme and the easter-egg unlocks. `parseSettings` has
+        // already dropped unknown ids and refused a locked active theme.
+        ['themeId', settings.themeId],
+        ['unlockedThemeIds', settings.unlockedThemeIds],
         // Importing a backup should not re-run onboarding.
         ['onboardingCompleted', true],
       ];

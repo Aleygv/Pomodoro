@@ -2,55 +2,117 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  CYBER_QUIZ,
-  QUIZ_PASS_SCORE,
+  QUIZZES,
   correctCount,
   isQuizComplete,
-} from '../src/lib/quizQuestions.ts';
+  lockedQuizzes,
+  quizForTheme,
+  requiredCorrect,
+} from '../src/lib/quizzes/index.ts';
+import { THEME_IDS, palettes } from '../src/theme/palettes.ts';
 
-/** Builds an answer map where every question is right or wrong on purpose. */
-function answersWith(correctIds: string[]): Record<string, number> {
+/** Builds an answer map where the first `correct` questions are right. */
+function answersWith(quiz: (typeof QUIZZES)[number], correct: number): Record<string, number> {
   const map: Record<string, number> = {};
-  for (const question of CYBER_QUIZ) {
-    map[question.id] = correctIds.includes(question.id)
-      ? question.answer
-      : (question.answer + 1) % question.options.length;
-  }
+  quiz.questions.forEach((question, index) => {
+    map[question.id] =
+      index < correct ? question.answer : (question.answer + 1) % question.options.length;
+  });
   return map;
 }
 
-test('every question has options and an answer inside range', () => {
-  assert.ok(CYBER_QUIZ.length >= 3);
-  for (const question of CYBER_QUIZ) {
-    assert.ok(question.question.length > 0);
-    assert.ok(question.options.length >= 2);
-    assert.ok(question.answer >= 0 && question.answer < question.options.length);
-    assert.equal(new Set(question.options).size, question.options.length, 'duplicate options');
+test('every quiz is well formed', () => {
+  for (const quiz of QUIZZES) {
+    assert.ok(THEME_IDS.includes(quiz.themeId), `${quiz.themeId}: unknown theme`);
+    assert.ok(palettes[quiz.themeId].hidden, `${quiz.themeId}: quiz for a visible theme`);
+    assert.ok(quiz.title.length > 0, `${quiz.themeId}: title`);
+    assert.ok(quiz.subtitle.length > 0, `${quiz.themeId}: subtitle`);
+    assert.ok(quiz.intro.length > 0, `${quiz.themeId}: intro`);
+    assert.ok(quiz.questions.length > 0, `${quiz.themeId}: no questions`);
+    assert.ok(quiz.passRatio > 0 && quiz.passRatio <= 1, `${quiz.themeId}: passRatio`);
   }
 });
 
-test('question ids are unique', () => {
-  const ids = new Set(CYBER_QUIZ.map((question) => question.id));
-  assert.equal(ids.size, CYBER_QUIZ.length);
+test('quiz question ids are unique inside each quiz', () => {
+  for (const quiz of QUIZZES) {
+    const ids = new Set(quiz.questions.map((question) => question.id));
+    assert.equal(ids.size, quiz.questions.length, `${quiz.themeId}: duplicate ids`);
+  }
 });
 
-test('all correct answers pass the quiz', () => {
-  const all = CYBER_QUIZ.map((question) => question.id);
-  assert.equal(isQuizComplete(answersWith(all)), true);
-  assert.equal(correctCount(answersWith(all)), QUIZ_PASS_SCORE);
+test('every question has options and an answer inside range', () => {
+  for (const quiz of QUIZZES) {
+    for (const question of quiz.questions) {
+      assert.ok(question.question.length > 0, `${question.id}: empty question`);
+      assert.ok(question.options.length >= 2, `${question.id}: too few options`);
+      assert.ok(question.options.length <= 6, `${question.id}: too many options`);
+      assert.ok(
+        question.answer >= 0 && question.answer < question.options.length,
+        `${question.id}: answer out of range`
+      );
+      assert.equal(
+        new Set(question.options).size,
+        question.options.length,
+        `${question.id}: duplicate options`
+      );
+    }
+  }
 });
 
-test('one wrong answer fails the quiz', () => {
-  const allButOne = CYBER_QUIZ.slice(0, -1).map((question) => question.id);
-  assert.equal(isQuizComplete(answersWith(allButOne)), false);
-  assert.equal(correctCount(answersWith(allButOne)), CYBER_QUIZ.length - 1);
+test('each theme has at most one quiz', () => {
+  const themes = QUIZZES.map((quiz) => quiz.themeId);
+  assert.equal(new Set(themes).size, themes.length);
+});
+
+test('requiredCorrect follows passRatio and is never zero', () => {
+  for (const quiz of QUIZZES) {
+    const needed = requiredCorrect(quiz);
+    assert.ok(needed >= 1, `${quiz.themeId}: needs at least one answer`);
+    assert.ok(needed <= quiz.questions.length, `${quiz.themeId}: more than available`);
+  }
+  // 100 questions at 90 % must require exactly 90.
+  assert.equal(requiredCorrect({ ...QUIZZES[0], passRatio: 0.9, questions: Array(100).fill(QUIZZES[0].questions[0]) }), 90);
+});
+
+test('a full set of correct answers passes', () => {
+  for (const quiz of QUIZZES) {
+    const answers = answersWith(quiz, quiz.questions.length);
+    assert.equal(isQuizComplete(quiz, answers), true, `${quiz.themeId}: full set failed`);
+    assert.equal(correctCount(quiz, answers), quiz.questions.length);
+  }
+});
+
+test('one answer short of the threshold fails', () => {
+  for (const quiz of QUIZZES) {
+    const needed = requiredCorrect(quiz);
+    const answers = answersWith(quiz, needed - 1);
+    assert.equal(isQuizComplete(quiz, answers), false, `${quiz.themeId}: passed too easily`);
+  }
 });
 
 test('unanswered questions fail the quiz', () => {
-  assert.equal(isQuizComplete({}), false);
-  assert.equal(correctCount({}), 0);
+  for (const quiz of QUIZZES) {
+    assert.equal(isQuizComplete(quiz, {}), false);
+    assert.equal(correctCount(quiz, {}), 0);
+  }
 });
 
-test('the pass score equals the number of questions', () => {
-  assert.equal(QUIZ_PASS_SCORE, CYBER_QUIZ.length);
+test('lockedQuizzes hides what is already unlocked', () => {
+  const all = lockedQuizzes([]);
+  assert.equal(all.length, QUIZZES.length);
+
+  const firstTheme = QUIZZES[0].themeId;
+  const remaining = lockedQuizzes([firstTheme]);
+  assert.equal(remaining.length, QUIZZES.length - 1);
+  assert.ok(!remaining.some((quiz) => quiz.themeId === firstTheme));
+
+  assert.equal(lockedQuizzes(THEME_IDS as string[]).length, 0);
+});
+
+test('quizForTheme finds the right quiz and ignores unknown ids', () => {
+  for (const quiz of QUIZZES) {
+    assert.equal(quizForTheme(quiz.themeId)?.themeId, quiz.themeId);
+  }
+  assert.equal(quizForTheme('neon'), undefined);
+  assert.equal(quizForTheme(''), undefined);
 });

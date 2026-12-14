@@ -165,16 +165,14 @@ function parseSettings(value: unknown): AppSettings {
     return { ...DEFAULT_SETTINGS };
   }
 
-  const cyberThemeUnlocked =
-    typeof value.cyberThemeUnlocked === 'boolean'
-      ? value.cyberThemeUnlocked
-      : DEFAULT_SETTINGS.cyberThemeUnlocked;
+  const unlockedThemeIds = parseUnlockedThemes(value);
   const requestedTheme = isThemeId(value.themeId) ? value.themeId : DEFAULT_SETTINGS.themeId;
   // A locked theme must not arrive active from a hand-edited backup; the quiz
   // is the only way in.
-  const themeId = palettes[requestedTheme].hidden && !cyberThemeUnlocked
-    ? DEFAULT_SETTINGS.themeId
-    : requestedTheme;
+  const themeId =
+    palettes[requestedTheme].hidden && !unlockedThemeIds.includes(requestedTheme)
+      ? DEFAULT_SETTINGS.themeId
+      : requestedTheme;
 
   return {
     soundEnabled:
@@ -198,8 +196,22 @@ function parseSettings(value: unknown): AppSettings {
         ? value.onboardingCompleted
         : DEFAULT_SETTINGS.onboardingCompleted,
     themeId,
-    cyberThemeUnlocked,
+    unlockedThemeIds,
   };
+}
+
+/**
+ * Reads the unlocked-theme list from a backup, accepting the pre-list format
+ * where a single `cyberThemeUnlocked` boolean was stored.
+ */
+function parseUnlockedThemes(value: Record<string, unknown>): string[] {
+  const list = Array.isArray(value.unlockedThemeIds)
+    ? value.unlockedThemeIds.filter((id): id is string => typeof id === 'string' && isThemeId(id))
+    : [];
+  if (list.length > 0) {
+    return Array.from(new Set(list));
+  }
+  return value.cyberThemeUnlocked === true ? ['cyberpunk'] : [];
 }
 
 /** Strict structural validation: anything unexpected is reported, never silently kept. */

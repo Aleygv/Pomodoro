@@ -6,6 +6,8 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CategoryChips } from '@/components/CategoryChips';
+import { CyberActionButton } from '@/components/cyber/CyberActionButton';
+import { CyberGlow } from '@/components/cyber/CyberGlow';
 import { ProgressRing } from '@/components/ProgressRing';
 import { SeriesDots } from '@/components/SeriesDots';
 import { HudDecor } from '@/components/progress/HudDecor';
@@ -173,10 +175,12 @@ export default function TimerScreen() {
 
       {/* Theme backdrop: soft accent glows behind the timer. */}
       {theme.hud && !category?.backgroundImagePath ? (
-        <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <View style={[styles.hudGlowTop, { backgroundColor: theme.accent }]} />
-          <View style={[styles.hudGlowBottom, { backgroundColor: theme.accentSecondary }]} />
-        </View>
+        <CyberGlow
+          color={theme.accent}
+          size={ringSize * 2.1}
+          intensity={0.5}
+          duration={4600}
+        />
       ) : null}
 
       <SafeAreaView edges={['top']} style={styles.safe}>
@@ -211,14 +215,28 @@ export default function TimerScreen() {
         ) : (
           <>
             <View style={styles.center}>
-              <Text
-                style={[
-                  styles.phaseLabel,
-                  { color: accent },
-                  theme.hud && styles.phaseLabelHud,
-                ]}>
-                {(phase ? PHASE_LABELS[phase] : 'Фокус').toUpperCase()}
-              </Text>
+              {theme.hud ? (
+                <View style={styles.phaseBadgeWrap} pointerEvents="none">
+                  <View style={[styles.phaseTick, { backgroundColor: theme.accentSecondary }]} />
+                  <View
+                    style={[
+                      styles.phaseBadge,
+                      {
+                        borderColor: theme.accentSecondary,
+                        backgroundColor: theme.surfaceSunken,
+                      },
+                    ]}>
+                    <Text style={[styles.phaseLabel, styles.phaseLabelHud, { color: accent }]}>
+                      {(phase ? PHASE_LABELS[phase] : 'Фокус').toUpperCase()}
+                    </Text>
+                  </View>
+                  <View style={[styles.phaseTick, { backgroundColor: theme.accent }]} />
+                </View>
+              ) : (
+                <Text style={[styles.phaseLabel, { color: accent }]}>
+                  {(phase ? PHASE_LABELS[phase] : 'Фокус').toUpperCase()}
+                </Text>
+              )}
 
               <View style={[styles.ringArea, { height: ringSize + 44 }]}>
                 {theme.hud ? (
@@ -235,7 +253,10 @@ export default function TimerScreen() {
                   size={ringSize}
                   trackColor={surface.track}
                   glow={theme.glowOpacity > 0}
-                  glowColor={theme.glow}>
+                  glowColor={theme.glow}
+                  tipColor={theme.hud ? theme.accentSecondary : undefined}
+                  tickCount={theme.hud ? 60 : 0}
+                  tickColor={theme.accentTertiary}>
                   <Text
                     style={[
                       styles.clock,
@@ -247,6 +268,7 @@ export default function TimerScreen() {
                         fontSize: timerFontSize,
                         lineHeight: timerLineHeight,
                       },
+                      theme.hud && styles.clockGlow,
                     ]}
                     accessibilityLabel={`Осталось ${formatClock(remainingMs / 1000)}`}>
                     {formatClock(remainingMs / 1000)}
@@ -294,30 +316,37 @@ export default function TimerScreen() {
                 </Text>
               ) : null}
 
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={primaryLabel}
-                onPress={handlePrimary}
-                style={({ pressed }) => [
-                  styles.primaryButton,
-                  { backgroundColor: actionColor },
-                  pressed && styles.pressed,
-                ]}>
-                <Ionicons
-                  name={isRunning ? 'pause' : 'play'}
-                  size={22}
-                  color={theme.textInverse}
-                  style={isRunning ? undefined : styles.playIcon}
+              {theme.hud ? (
+                <CyberActionButton
+                  label={primaryLabel}
+                  onPress={handlePrimary}
+                  icon={isRunning ? 'pause' : 'play'}
+                  fill={actionColor}
+                  textColor={theme.textInverse}
+                  compactIcon={isRunning}
+                  subLabel={isRunning ? 'SYS_HOLD // 02' : 'SYS_ACTIVATE // 01'}
                 />
-                <Text
-                  style={[
-                    styles.primaryLabel,
-                    { color: theme.textInverse },
-                    theme.hud && styles.primaryLabelHud,
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={primaryLabel}
+                  onPress={handlePrimary}
+                  style={({ pressed }) => [
+                    styles.primaryButton,
+                    { backgroundColor: actionColor },
+                    pressed && styles.pressed,
                   ]}>
-                  {primaryLabel}
-                </Text>
-              </Pressable>
+                  <Ionicons
+                    name={isRunning ? 'pause' : 'play'}
+                    size={22}
+                    color={theme.textInverse}
+                    style={isRunning ? undefined : styles.playIcon}
+                  />
+                  <Text style={[styles.primaryLabel, { color: theme.textInverse }]}>
+                    {primaryLabel}
+                  </Text>
+                </Pressable>
+              )}
 
               {isActive ? (
                 <Pressable
@@ -417,22 +446,6 @@ const createStyles = (colors: Palette) =>
     safe: {
       flex: 1,
     },
-    hudGlowTop: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      height: '45%',
-      opacity: 0.07,
-    },
-    hudGlowBottom: {
-      position: 'absolute',
-      bottom: 0,
-      left: 0,
-      right: 0,
-      height: '35%',
-      opacity: 0.045,
-    },
     topBar: {
       paddingTop: spacing.sm,
       paddingHorizontal: spacing.xl,
@@ -442,6 +455,22 @@ const createStyles = (colors: Palette) =>
       alignItems: 'center',
       justifyContent: 'center',
       gap: spacing.xl,
+    },
+    phaseBadgeWrap: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    phaseBadge: {
+      paddingHorizontal: spacing.lg,
+      paddingVertical: 5,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderRadius: 2,
+    },
+    phaseTick: {
+      width: 14,
+      height: 2,
+      opacity: 0.85,
     },
     phaseLabel: {
       ...typography.label,
@@ -458,6 +487,11 @@ const createStyles = (colors: Palette) =>
     },
     clock: {
       fontVariant: ['tabular-nums'],
+    },
+    clockGlow: {
+      textShadowColor: 'rgba(255, 255, 255, 0.55)',
+      textShadowRadius: 14,
+      textShadowOffset: { width: 0, height: 0 },
     },
     ringCaption: {
       ...typography.caption,
@@ -519,10 +553,6 @@ const createStyles = (colors: Palette) =>
     primaryLabel: {
       ...typography.bodyStrong,
       fontSize: 17,
-    },
-    primaryLabelHud: {
-      letterSpacing: 1.5,
-      textTransform: 'uppercase',
     },
     secondaryButton: {
       paddingVertical: spacing.sm,

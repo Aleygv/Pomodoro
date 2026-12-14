@@ -33,6 +33,7 @@ export function DayCell({
   const hasActivity = totals.length > 0;
   const dominant = totals[0]?.colorHex ?? null;
   const ringColor = isSelected ? (dominant ?? theme.textPrimary) : 'transparent';
+  const hud = theme.hud;
 
   return (
     <Pressable
@@ -43,6 +44,10 @@ export function DayCell({
         styles.cell,
         { borderColor: ringColor },
         isSelected && styles.cellSelected,
+        hud && isToday && {
+          borderColor: theme.accentSecondary,
+          backgroundColor: theme.surfaceElevated,
+        },
         pressed && styles.pressed,
       ]}>
       <Text
@@ -50,6 +55,7 @@ export function DayCell({
           styles.day,
           !inMonth && styles.dayMuted,
           isToday && { color: dominant ?? theme.textPrimary, fontWeight: '700' },
+          hud && isToday && { color: theme.textPrimary, letterSpacing: 0.5 },
         ]}>
         {dayNumber}
       </Text>
@@ -62,6 +68,12 @@ export function DayCell({
               style={{ flex: Math.max(1, total.totalSec), backgroundColor: total.colorHex }}
             />
           ))}
+        </View>
+      ) : hud && isToday ? (
+        // Reference art marks today with a cyan/red pair instead of an empty slot.
+        <View style={styles.todayBars} accessible={false}>
+          <View style={[styles.todayBar, { backgroundColor: theme.accentSecondary }]} />
+          <View style={[styles.todayBar, styles.todayBarShort, { backgroundColor: theme.accent }]} />
         </View>
       ) : (
         <View style={styles.barEmpty} accessible={false} />
@@ -111,5 +123,18 @@ const createStyles = (colors: Palette) =>
     },
     barEmpty: {
       height: 4,
+    },
+    todayBars: {
+      flexDirection: 'row',
+      height: 3,
+      gap: 2,
+      justifyContent: 'center',
+    },
+    todayBar: {
+      height: 3,
+      width: 14,
+    },
+    todayBarShort: {
+      width: 8,
     },
   });

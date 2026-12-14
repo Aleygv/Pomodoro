@@ -11,21 +11,28 @@ const SETTING_KEYS: readonly SettingKey[] = [
   'lastSelectedCategoryId',
   'onboardingCompleted',
   'themeId',
-  'cyberThemeUnlocked',
+  'unlockedThemeIds',
 ];
+
+/**
+ * Key used by builds before the list of unlocked themes existed. Still read so
+ * an upgrade keeps whatever the user had already unlocked.
+ */
+const LEGACY_UNLOCK_KEY = 'cyberThemeUnlocked';
 
 function isSettingKey(key: string): key is SettingKey {
   return (SETTING_KEYS as readonly string[]).includes(key);
 }
 
-function applySetting(settings: AppSettings, key: SettingKey, rawValue: string): void {
-  let value: unknown;
+function parseValue(rawValue: string): unknown {
   try {
-    value = JSON.parse(rawValue);
+    return JSON.parse(rawValue);
   } catch {
-    return;
+    return undefined;
   }
+}
 
+function applySetting(settings: AppSettings, key: SettingKey, value: unknown): void {
   switch (key) {
     case 'soundEnabled':
       if (typeof value === 'boolean') settings.soundEnabled = value;
@@ -49,8 +56,12 @@ function applySetting(settings: AppSettings, key: SettingKey, rawValue: string):
         settings.themeId = value;
       }
       break;
-    case 'cyberThemeUnlocked':
-      if (typeof value === 'boolean') settings.cyberThemeUnlocked = value;
+    case 'unlockedThemeIds':
+      if (Array.isArray(value)) {
+        settings.unlockedThemeIds = value.filter(
+          (id): id is string => typeof id === 'string' && isThemeId(id)
+        );
+      }
       break;
   }
 }
@@ -62,11 +73,23 @@ export async function getAppSettings(): Promise<AppSettings> {
   );
 
   const settings: AppSettings = { ...DEFAULT_SETTINGS };
+  let legacyUnlocked = false;
+
   for (const row of rows) {
+    if (row.key === LEGACY_UNLOCK_KEY) {
+      legacyUnlocked = parseValue(row.value) === true;
+      continue;
+    }
     if (isSettingKey(row.key)) {
-      applySetting(settings, row.key, row.value);
+      applySetting(settings, row.key, parseValue(row.value));
     }
   }
+
+  // One-way migration: the old boolean becomes a one-item list.
+  if (legacyUnlocked && !settings.unlockedThemeIds.includes('cyberpunk')) {
+    settings.unlockedThemeIds = [...settings.unlockedThemeIds, 'cyberpunk'];
+  }
+
   return settings;
 }
 

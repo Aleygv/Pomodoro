@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
  * type and the picker all derive from it. Adding a theme means adding its id
  * here and its palette object at the bottom of the file — nothing else.
  */
-const THEME_ID_LIST = ['oled', 'cyberpunk'] as const;
+const THEME_ID_LIST = ['oled', 'cyberpunk', 'eldenring'] as const;
 
 export type ThemeId = (typeof THEME_ID_LIST)[number];
 
@@ -205,20 +205,82 @@ export const cyberpunkPalette: Palette = {
   hidden: true,
 };
 
+const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' });
+
+/**
+ * Elden Ring: aged parchment and tarnished gold on near-black ash. Deliberately
+ * the opposite of Cyberpunk — soft shapes, no HUD chrome, a serif countdown.
+ *
+ * Colours are a first pass until the reference art arrives; every value lives
+ * here, so tuning it is a single-file edit.
+ */
+export const eldenRingPalette: Palette = {
+  id: 'eldenring',
+  label: 'Elden Ring',
+  description: 'Пепел и потускневшее золото',
+
+  background: '#08070A',
+  surface: '#12100F',
+  surfaceElevated: '#1B1815',
+  surfaceSunken: '#050406',
+
+  hairline: 'rgba(197, 160, 89, 0.18)',
+  hairlineStrong: 'rgba(197, 160, 89, 0.4)',
+
+  textPrimary: '#EDE3CE',
+  textSecondary: '#A5947A',
+  textTertiary: '#6B5E4C',
+  textInverse: '#0A0806',
+
+  accent: '#C5A059',
+  accentSecondary: '#8C2F2F',
+  accentTertiary: '#D9C08A',
+  danger: '#A93226',
+  warning: '#C5A059',
+  success: '#7C8C4A',
+
+  actionAccent: '#C5A059',
+  tabBarActive: '#C5A059',
+
+  scrim: 'rgba(4, 3, 5, 0.8)',
+  tabBar: 'rgba(8, 7, 10, 0.97)',
+
+  glow: '#C5A059',
+  glowOpacity: 0.35,
+
+  chamfer: 0,
+  cardRadius: 6,
+  buttonRadius: 4,
+
+  timerFont: SERIF,
+  timerWeight: '400',
+  timerLetterSpacing: 1,
+  timerFontSize: 60,
+  timerLineHeight: 70,
+
+  completionSound: 'soft',
+
+  hud: false,
+  monoLabelFont: MONO,
+  watermark: null,
+  hidden: true,
+};
+
 export const palettes: Record<ThemeId, Palette> = {
   oled: oledPalette,
   cyberpunk: cyberpunkPalette,
+  eldenring: eldenRingPalette,
 };
 
 export const THEME_IDS: readonly ThemeId[] = THEME_ID_LIST;
 
 /**
- * Themes the picker should offer. Hidden themes appear only after the easter
- * egg is solved; adding a theme needs no change here or in the settings screen.
+ * Themes the picker should offer. Hidden themes appear only once their quiz has
+ * been solved; adding a theme needs no change here or in the settings screen.
  */
-export function availableThemes(unlocked: boolean): Palette[] {
+export function availableThemes(unlockedIds: readonly string[]): Palette[] {
   return THEME_IDS.map((id) => palettes[id]).filter(
-    (palette) => !palette.hidden || unlocked
+    (palette) => !palette.hidden || unlockedIds.includes(palette.id)
   );
 }
 
@@ -229,14 +291,14 @@ export function isThemeId(value: unknown): value is ThemeId {
 /**
  * The only place that decides which palette is actually rendered.
  *
- * A hidden theme needs the unlock flag, so no path — imported backup, hand
- * edited database row, stale settings — can paint a locked theme. Unknown ids
- * fall back to the default palette instead of throwing.
+ * A hidden theme needs to be in the unlocked list, so no path — imported backup,
+ * hand edited database row, stale settings — can paint a locked theme. Unknown
+ * ids fall back to the default palette instead of throwing.
  */
-export function resolvePalette(themeId: unknown, unlocked: boolean): Palette {
+export function resolvePalette(themeId: unknown, unlockedIds: readonly string[]): Palette {
   if (isThemeId(themeId)) {
     const palette = palettes[themeId];
-    if (!palette.hidden || unlocked) {
+    if (!palette.hidden || unlockedIds.includes(palette.id)) {
       return palette;
     }
   }

@@ -1,5 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Line } from 'react-native-svg';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 
 import { typography } from '@/theme';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -9,99 +9,120 @@ type HudDecorProps = {
   leftLabel: string;
   /** Right micro label, e.g. TIMER_01. */
   rightLabel: string;
-  /** Ring diameter, used to place the ticks and side labels. */
+  /** Ring diameter, so the labels hug the ring instead of the screen edge. */
   ringSize: number;
   accent: string;
 };
 
+const CORNER = 26;
+const CORNER_WIDTH = 2;
+
 /**
- * Cyberpunk HUD chrome around the timer: corner brackets, dashed ring ticks and
- * two system-style labels. Rendered only for themes with `hud: true`.
+ * Cyberpunk HUD chrome around the timer: corner brackets, side labels with
+ * telemetry dashes and a blinking accent. Rendered only for themes with
+ * `hud: true`.
  *
  * Corner brackets are plain Views with borders rather than SVG paths, because
  * SVG path data cannot reference percentage sizes.
  */
 export function HudDecor({ leftLabel, rightLabel, ringSize, accent }: HudDecorProps) {
   const theme = useTheme();
+  const [blink] = useState(() => new Animated.Value(1));
+
+  // Labels sit immediately outside the ring: their inner edge is pinned to the
+  // ring's outer edge, so they never overlap the clock regardless of width.
+  const labelOffset = ringSize / 2 + 7;
+
+  useEffect(() => {
+    if (!theme.hud) {
+      return;
+    }
+    // Irregular blink, the way a projected HUD stutters: long hold, short dip.
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const cycle = () => {
+      if (cancelled) return;
+      Animated.sequence([
+        Animated.timing(blink, {
+          toValue: 0.35,
+          duration: 110,
+          easing: Easing.linear,
+          useNativeDriver: true,
+        }),
+        Animated.timing(blink, {
+          toValue: 1,
+          duration: 180,
+          easing: Easing.linear,
+          useNativeDriver: true,
+        }),
+      ]).start(() => {
+        if (cancelled) return;
+        timer = setTimeout(cycle, 3400 + Math.random() * 2600);
+      });
+    };
+
+    timer = setTimeout(cycle, 1800 + Math.random() * 1400);
+
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+      blink.stopAnimation();
+    };
+  }, [blink, theme.hud]);
 
   if (!theme.hud) {
     return null;
   }
 
   const cyan = theme.accentSecondary;
-  const outer = ringSize + 44;
+  const red = theme.accent;
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {/* Cyan outer brackets with a short red accent stroke beside each one. */}
       <View style={[styles.corner, styles.topLeft, { borderColor: cyan }]} />
       <View style={[styles.corner, styles.topRight, { borderColor: cyan }]} />
       <View style={[styles.corner, styles.bottomLeft, { borderColor: cyan }]} />
       <View style={[styles.corner, styles.bottomRight, { borderColor: cyan }]} />
 
-      <View style={styles.ringWrapper}>
-        <Svg width={outer} height={outer}>
-          {Array.from({ length: 60 }, (_, index) => {
-            const angle = (index / 60) * Math.PI * 2 - Math.PI / 2;
-            const rim = outer / 2 - 2;
-            const isMajor = index % 5 === 0;
-            const inner = rim - (isMajor ? 9 : 4);
-            const cx = outer / 2;
-            const cy = outer / 2;
-            return (
-              <Line
-                key={index}
-                x1={cx + Math.cos(angle) * inner}
-                y1={cy + Math.sin(angle) * inner}
-                x2={cx + Math.cos(angle) * rim}
-                y2={cy + Math.sin(angle) * rim}
-                stroke={isMajor ? accent : cyan}
-                strokeOpacity={isMajor ? 0.7 : 0.28}
-                strokeWidth={isMajor ? 2 : 1}
-              />
-            );
-          })}
-          <Circle
-            cx={outer / 2}
-            cy={outer / 2}
-            r={outer / 2 - 16}
-            stroke={cyan}
-            strokeOpacity={0.12}
-            strokeWidth={1}
-            fill="none"
-          />
-        </Svg>
-      </View>
+      <View style={[styles.accent, styles.accentTopLeft, { backgroundColor: red }]} />
+      <View style={[styles.accent, styles.accentTopRight, { backgroundColor: red }]} />
+      <View style={[styles.accent, styles.accentBottomLeft, { backgroundColor: red }]} />
+      <View style={[styles.accent, styles.accentBottomRight, { backgroundColor: red }]} />
 
-      <View style={[styles.sideLabel, styles.sideLabelLeft]}>
+      <View style={[styles.sideLabel, styles.sideLabelLeft, { marginRight: labelOffset }]}>
         <Text style={[styles.labelText, { color: cyan }]}>{leftLabel}</Text>
         <View style={styles.labelBars}>
           <View style={[styles.labelBar, { backgroundColor: cyan }]} />
           <View style={[styles.labelBar, { width: 14, backgroundColor: cyan }]} />
-          <View style={[styles.labelBar, { width: 22, backgroundColor: cyan }]} />
+          <View style={[styles.labelBar, { width: 22, backgroundColor: red }]} />
         </View>
       </View>
 
-      <View style={[styles.sideLabel, styles.sideLabelRight]}>
+      <Animated.View
+        style={[
+          styles.sideLabel,
+          styles.sideLabelRight,
+          { opacity: blink, marginLeft: labelOffset },
+        ]}>
         <Text style={[styles.labelText, { color: cyan }]}>{rightLabel}</Text>
         <View style={[styles.labelBars, styles.labelBarsRight]}>
-          <View style={[styles.labelBar, { width: 22, backgroundColor: cyan }]} />
+          <View style={[styles.labelBar, { width: 22, backgroundColor: red }]} />
           <View style={[styles.labelBar, { width: 14, backgroundColor: cyan }]} />
           <View style={[styles.labelBar, { backgroundColor: cyan }]} />
         </View>
-      </View>
+      </Animated.View>
     </View>
   );
 }
-
-const CORNER = 26;
-const CORNER_WIDTH = 2;
 
 const styles = StyleSheet.create({
   corner: {
     position: 'absolute',
     width: CORNER,
     height: CORNER,
-    opacity: 0.55,
+    opacity: 0.7,
   },
   topLeft: {
     top: 0,
@@ -127,14 +148,27 @@ const styles = StyleSheet.create({
     borderBottomWidth: CORNER_WIDTH,
     borderRightWidth: CORNER_WIDTH,
   },
-  ringWrapper: {
+  accent: {
     position: 'absolute',
-    top: 0,
+    width: 18,
+    height: 2,
+    opacity: 0.9,
+  },
+  accentTopLeft: {
+    top: CORNER + 5,
     left: 0,
+  },
+  accentTopRight: {
+    top: CORNER + 5,
     right: 0,
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
+  },
+  accentBottomLeft: {
+    bottom: CORNER + 5,
+    left: 0,
+  },
+  accentBottomRight: {
+    bottom: CORNER + 5,
+    right: 0,
   },
   sideLabel: {
     position: 'absolute',
@@ -142,29 +176,29 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   sideLabelLeft: {
-    left: 4,
-    alignItems: 'flex-start',
+    right: '50%',
+    alignItems: 'flex-end',
   },
   sideLabelRight: {
-    right: 4,
-    alignItems: 'flex-end',
+    left: '50%',
+    alignItems: 'flex-start',
   },
   labelText: {
     ...typography.label,
     fontSize: 7,
     letterSpacing: 0.8,
-    opacity: 0.75,
+    opacity: 0.8,
   },
   labelBars: {
     gap: 2,
-    alignItems: 'flex-start',
+    alignItems: 'flex-end',
   },
   labelBarsRight: {
-    alignItems: 'flex-end',
+    alignItems: 'flex-start',
   },
   labelBar: {
     height: 1.5,
     width: 22,
-    opacity: 0.35,
+    opacity: 0.45,
   },
 });

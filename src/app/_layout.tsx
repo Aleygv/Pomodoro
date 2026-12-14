@@ -90,7 +90,7 @@ function ThemedTree() {
   const { settings } = useSettings();
 
   return (
-    <ThemeProvider themeId={settings.themeId} unlocked={settings.cyberThemeUnlocked}>
+    <ThemeProvider themeId={settings.themeId} unlockedThemeIds={settings.unlockedThemeIds}>
       <ToastProvider>
         <TimerProvider>
           <OnboardingGate />

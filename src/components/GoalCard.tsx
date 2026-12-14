@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { PanelFrame } from '@/components/cyber/PanelFrame';
 import { formatDayTitle } from '@/lib/date';
 import type { GoalWithProgress } from '@/models/goal';
 import { radius, spacing, typography, withAlpha } from '@/theme';
@@ -70,6 +71,7 @@ export function GoalCard({ goal, onPress }: GoalCardProps) {
       accessibilityLabel={`Цель ${goal.title}`}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+      <PanelFrame />
       <View style={styles.header}>
         <View style={styles.titleBlock}>
           <Text style={styles.title} numberOfLines={2}>
@@ -136,7 +138,7 @@ const createStyles = (colors: Palette) =>
       borderRadius: colors.cardRadius,
       backgroundColor: colors.surface,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: colors.hairline,
+      borderColor: colors.hud ? colors.hairlineStrong : colors.hairline,
     },
     pressed: {
       opacity: 0.75,
@@ -196,13 +198,13 @@ const createStyles = (colors: Palette) =>
     },
     track: {
       height: 6,
-      borderRadius: 3,
+      borderRadius: colors.hud ? 1 : 3,
       backgroundColor: withAlpha('#FFFFFF', 0.07),
       overflow: 'hidden',
     },
     fill: {
       height: '100%',
-      borderRadius: 3,
+      borderRadius: colors.hud ? 1 : 3,
     },
     progressRow: {
       flexDirection: 'row',

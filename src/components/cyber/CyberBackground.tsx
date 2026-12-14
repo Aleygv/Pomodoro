@@ -1,15 +1,22 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
 import { useTheme } from '@/theme/ThemeProvider';
 
 /**
- * Cyberpunk backdrop: two slow-breathing glows (crimson top, cyan bottom) plus a
- * faint data grid. Only mounted for themes with `hud`, so the OLED skin keeps a
- * true-black background with nothing drawn on it.
+ * Cyberpunk backdrop.
+ *
+ * Two radial gradients (crimson from the top, cyan from the bottom) plus a faint
+ * horizontal data grid. Radial gradients are used deliberately: the previous
+ * version stacked plain Views with a fixed height, which produced a hard colour
+ * edge that only became obvious on a phone screen.
+ *
+ * Only mounted for themes with `hud`, so the OLED skin stays pure black.
  */
 export function CyberBackground() {
   const theme = useTheme();
+  const { width, height } = useWindowDimensions();
   const [pulse] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -40,20 +47,54 @@ export function CyberBackground() {
     return null;
   }
 
-  const topOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.05, 0.11] });
-  const bottomOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.09, 0.03] });
+  const topOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0.9] });
+  const bottomOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.8, 0.45] });
+
+  // Halo diameter is generous so the falloff never reaches the screen edge.
+  const topSize = Math.max(width * 1.5, height * 0.9);
+  const bottomSize = Math.max(width * 1.4, height * 0.8);
 
   return (
     <View pointerEvents="none" style={styles.root}>
       <Animated.View
-        style={[styles.glowTop, { backgroundColor: theme.accent, opacity: topOpacity }]}
-      />
+        style={[
+          styles.glowTop,
+          { width: topSize, height: topSize, left: (width - topSize) / 2, opacity: topOpacity },
+        ]}>
+        <Svg width={topSize} height={topSize}>
+          <Defs>
+            <RadialGradient id="bgTop" cx="50%" cy="50%" r="50%">
+              <Stop offset="0" stopColor={theme.accent} stopOpacity={0.3} />
+              <Stop offset="0.5" stopColor={theme.accent} stopOpacity={0.1} />
+              <Stop offset="1" stopColor={theme.accent} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={topSize / 2} cy={topSize / 2} r={topSize / 2} fill="url(#bgTop)" />
+        </Svg>
+      </Animated.View>
+
       <Animated.View
         style={[
           styles.glowBottom,
-          { backgroundColor: theme.accentSecondary, opacity: bottomOpacity },
-        ]}
-      />
+          {
+            width: bottomSize,
+            height: bottomSize,
+            left: (width - bottomSize) / 2,
+            opacity: bottomOpacity,
+          },
+        ]}>
+        <Svg width={bottomSize} height={bottomSize}>
+          <Defs>
+            <RadialGradient id="bgBottom" cx="50%" cy="50%" r="50%">
+              <Stop offset="0" stopColor={theme.accentSecondary} stopOpacity={0.16} />
+              <Stop offset="0.55" stopColor={theme.accentSecondary} stopOpacity={0.05} />
+              <Stop offset="1" stopColor={theme.accentSecondary} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={bottomSize / 2} cy={bottomSize / 2} r={bottomSize / 2} fill="url(#bgBottom)" />
+        </Svg>
+      </Animated.View>
+
       <View style={styles.grid}>{renderGrid(theme.hairline)}</View>
     </View>
   );
@@ -84,19 +125,11 @@ const styles = StyleSheet.create({
   },
   glowTop: {
     position: 'absolute',
-    top: -180,
-    left: -80,
-    right: -80,
-    height: 460,
-    borderRadius: 300,
+    top: -260,
   },
   glowBottom: {
     position: 'absolute',
-    bottom: -200,
-    left: -100,
-    right: -100,
-    height: 480,
-    borderRadius: 320,
+    bottom: -240,
   },
   grid: {
     position: 'absolute',
