@@ -464,7 +464,9 @@ const createStyles = (colors: Palette) =>
       flex: 1,
     },
     topBar: {
-      paddingTop: spacing.sm,
+      // Matches ScreenHeader's paddingTop so the category chips sit on the same
+      // line as the titles of the other tabs instead of riding higher.
+      paddingTop: spacing.lg,
       paddingHorizontal: spacing.xl,
     },
     center: {
