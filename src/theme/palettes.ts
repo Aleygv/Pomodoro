@@ -212,7 +212,11 @@ export const cyberpunkPalette: Palette = {
   hidden: true,
 };
 
-const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' });
+const SERIF = Platform.select({
+  ios: 'Georgia',
+  android: 'Noto Serif',
+  default: 'Georgia, serif',
+});
 
 /**
  * Elden Ring: tarnished gold on ash and old wood. Deliberately the opposite of
@@ -262,7 +266,7 @@ export const eldenRingPalette: Palette = {
   buttonRadius: 2,
 
   timerFont: SERIF,
-  timerWeight: '400',
+  timerWeight: '600',
   timerLetterSpacing: 0.5,
   timerFontSize: 64,
   timerLineHeight: 74,

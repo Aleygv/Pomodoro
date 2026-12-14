@@ -68,7 +68,7 @@ export function HoloSweep({
 
   const opacity = progress.interpolate({
     inputRange: [0, 0.1, 0.85, 1],
-    outputRange: [0, 0.42, 0.42, 0],
+    outputRange: [0, 0.18, 0.18, 0],
   });
 
   return (
@@ -99,7 +99,6 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     overflow: 'hidden',
-    zIndex: 1,
   },
   band: {
     position: 'absolute',

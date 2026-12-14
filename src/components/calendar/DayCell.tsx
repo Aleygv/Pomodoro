@@ -34,6 +34,8 @@ export function DayCell({
   const dominant = totals[0]?.colorHex ?? null;
   const ringColor = isSelected ? (dominant ?? theme.textPrimary) : 'transparent';
   const hud = theme.hud;
+  const ornate = theme.ornate;
+  const highlightToday = isToday && (hud || ornate);
 
   return (
     <Pressable
@@ -42,10 +44,16 @@ export function DayCell({
       onPress={() => onPress(dateKey)}
       style={({ pressed }) => [
         styles.cell,
-        { borderColor: ringColor },
+        // Ornate cells are a hairline table: keep their grid border unless the
+        // cell is selected and has its own accent ring.
+        (!ornate || isSelected) && { borderColor: ringColor },
         isSelected && styles.cellSelected,
         hud && isToday && {
           borderColor: theme.accentSecondary,
+          backgroundColor: theme.surfaceElevated,
+        },
+        ornate && isToday && {
+          borderColor: theme.accent,
           backgroundColor: theme.surfaceElevated,
         },
         pressed && styles.pressed,
@@ -56,6 +64,7 @@ export function DayCell({
           !inMonth && styles.dayMuted,
           isToday && { color: dominant ?? theme.textPrimary, fontWeight: '700' },
           hud && isToday && { color: theme.textPrimary, letterSpacing: 0.5 },
+          ornate && isToday && { color: theme.accentTertiary },
         ]}>
         {dayNumber}
       </Text>
@@ -69,11 +78,15 @@ export function DayCell({
             />
           ))}
         </View>
-      ) : hud && isToday ? (
+      ) : highlightToday && hud ? (
         // Reference art marks today with a cyan/red pair instead of an empty slot.
         <View style={styles.todayBars} accessible={false}>
           <View style={[styles.todayBar, { backgroundColor: theme.accentSecondary }]} />
           <View style={[styles.todayBar, styles.todayBarShort, { backgroundColor: theme.accent }]} />
+        </View>
+      ) : highlightToday && ornate ? (
+        <View style={styles.todayBars} accessible={false}>
+          <View style={[styles.todayBar, { backgroundColor: theme.accentTertiary }]} />
         </View>
       ) : (
         <View style={styles.barEmpty} accessible={false} />
@@ -92,10 +105,11 @@ const createStyles = (colors: Palette) =>
       paddingHorizontal: 5,
       paddingVertical: 7,
       marginVertical: 2,
-      borderRadius: colors.cardRadius * 0.6,
-      borderWidth: 1.5,
+      borderRadius: colors.ornate ? 0 : colors.cardRadius * 0.6,
+      borderWidth: colors.ornate ? StyleSheet.hairlineWidth : 1.5,
+      borderColor: colors.ornate ? colors.hairline : undefined,
       justifyContent: 'space-between',
-      backgroundColor: colors.surfaceSunken,
+      backgroundColor: colors.ornate ? 'transparent' : colors.surfaceSunken,
     },
     cellSelected: {
       backgroundColor: colors.surfaceElevated,

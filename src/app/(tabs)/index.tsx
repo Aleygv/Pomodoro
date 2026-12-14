@@ -268,6 +268,7 @@ export default function TimerScreen() {
                   <Text
                     style={[
                       styles.clock,
+                      !theme.ornate && styles.clockTabular,
                       {
                         color: surface.textPrimary,
                         fontFamily: theme.timerFont,
@@ -505,7 +506,8 @@ const createStyles = (colors: Palette) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    clock: {
+    clock: {},
+    clockTabular: {
       fontVariant: ['tabular-nums'],
     },
     clockGlow: {
