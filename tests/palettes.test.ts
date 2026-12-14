@@ -44,6 +44,18 @@ test('every palette fills the required tokens', () => {
     assert.ok(palette.timerLineHeight >= palette.timerFontSize, `${id}: timerLineHeight`);
     assert.ok(palette.chamfer >= 0, `${id}: chamfer`);
     assert.ok(palette.glowOpacity >= 0 && palette.glowOpacity <= 1, `${id}: glowOpacity`);
+    assert.ok(
+      palette.completionSound === 'soft' || palette.completionSound === 'digital',
+      `${id}: completionSound`
+    );
+  }
+});
+
+test('each completion sound maps to a bundled asset', () => {
+  // Guards against a palette pointing at a file that was renamed or removed.
+  const assets = new Set(['soft', 'digital']);
+  for (const id of THEME_IDS) {
+    assert.ok(assets.has(palettes[id].completionSound), `${id}: unknown sound`);
   }
 });
 

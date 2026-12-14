@@ -26,6 +26,7 @@ import { useNotificationActions } from '@/hooks/useNotificationActions';
 import { formatTimeOfDay } from '@/lib/time';
 import { createSession } from '@/models/session';
 import type { Category } from '@/models/category';
+import { useTheme } from '@/theme/ThemeProvider';
 import {
   advancePhase,
   countsAsPomodoro,
@@ -86,6 +87,10 @@ export function TimerProvider({ children }: PropsWithChildren) {
   const { showToast } = useToast();
 
   const chime = useAudioPlayer(require('../../assets/sounds/chime.wav'));
+  // Second player for the Cyberpunk blip; both are tiny and stay resident, so
+  // switching themes mid-session never has to load audio on the finish path.
+  const cyberChime = useAudioPlayer(require('../../assets/sounds/chime-cyber.wav'));
+  const theme = useTheme();
 
   const [state, setState] = useState<TimerState | null>(null);
   const [ready, setReady] = useState(false);
@@ -134,11 +139,12 @@ export function TimerProvider({ children }: PropsWithChildren) {
 
   const playChime = useCallback(() => {
     try {
-      void chime.seekTo(0).then(() => chime.play());
+      const player = theme.completionSound === 'digital' ? cyberChime : chime;
+      void player.seekTo(0).then(() => player.play());
     } catch {
       // Audio is a nice-to-have; never break the timer because of it.
     }
-  }, [chime]);
+  }, [chime, cyberChime, theme.completionSound]);
 
   const persist = useCallback((next: TimerState | null) => {
     void saveTimerState(next).catch(() => {});

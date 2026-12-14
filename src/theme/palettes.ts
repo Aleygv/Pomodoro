@@ -71,6 +71,12 @@ export type Palette = {
   timerFontSize: number;
   timerLineHeight: number;
 
+  /**
+   * Which completion sound the theme plays. `soft` is the gentle chime, `digital`
+   * is the short Night City terminal blip.
+   */
+  completionSound: 'soft' | 'digital';
+
   /** Draw HUD brackets, ticks and labels on the timer screen. */
   hud: boolean;
   /** Uppercase, wide-tracked micro labels (SYS.POMODORO, TIMER_01). */
@@ -130,6 +136,8 @@ export const oledPalette: Palette = {
   timerFontSize: 62,
   timerLineHeight: 70,
 
+  completionSound: 'soft',
+
   hud: false,
   monoLabelFont: MONO,
   watermark: null,
@@ -185,6 +193,8 @@ export const cyberpunkPalette: Palette = {
   timerLetterSpacing: 2,
   timerFontSize: 58,
   timerLineHeight: 66,
+
+  completionSound: 'digital',
 
   hud: true,
   monoLabelFont: MONO,
