@@ -173,3 +173,40 @@ test('phase defaults to focus when omitted', () => {
   if (!result.ok) return;
   assert.equal(result.document.sessions[0].phase, 'focus');
 });
+
+test('quiz questions are optional in a backup', () => {
+  const result = validateBackup(validDocument());
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.equal(result.document.quizzes, undefined);
+});
+
+test('valid quiz questions survive validation', () => {
+  const doc = validDocument() as Record<string, unknown>;
+  doc.quizzes = {
+    cyberpunk: [
+      { id: 'a', question: 'Вопрос?', options: ['А', 'Б'], answer: 1 },
+    ],
+  };
+  const result = validateBackup(doc);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.equal(result.document.quizzes?.cyberpunk.length, 1);
+  assert.equal(result.document.quizzes?.cyberpunk[0].answer, 1);
+});
+
+test('malformed quiz questions are rejected with a reason', () => {
+  const bad = validDocument() as Record<string, unknown>;
+  bad.quizzes = { cyberpunk: [{ id: 'a', question: 'Вопрос?', options: ['А'], answer: 0 }] };
+  const result = validateBackup(bad);
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.ok(result.error.length > 0);
+
+  const unknownTheme = validDocument() as Record<string, unknown>;
+  unknownTheme.quizzes = { neon: [] };
+  assert.equal(validateBackup(unknownTheme).ok, false);
+
+  const notObject = validDocument() as Record<string, unknown>;
+  notObject.quizzes = [];
+  assert.equal(validateBackup(notObject).ok, false);
+});

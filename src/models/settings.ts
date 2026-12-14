@@ -21,6 +21,12 @@ export type AppSettings = {
    * adding another hidden theme needs no settings migration.
    */
   unlockedThemeIds: string[];
+  /**
+   * Hash of the quiz questions this app last wrote to the database, per theme.
+   * Lets `ensureQuizSeed` refresh questions after a code change without
+   * overwriting questions the user imported.
+   */
+  quizSeedHashes: Record<string, string> | null;
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -31,4 +37,5 @@ export const DEFAULT_SETTINGS: AppSettings = {
   onboardingCompleted: false,
   themeId: 'oled',
   unlockedThemeIds: [],
+  quizSeedHashes: null,
 };

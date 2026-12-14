@@ -87,9 +87,10 @@ export function TimerProvider({ children }: PropsWithChildren) {
   const { showToast } = useToast();
 
   const chime = useAudioPlayer(require('../../assets/sounds/chime.wav'));
-  // Second player for the Cyberpunk blip; both are tiny and stay resident, so
-  // switching themes mid-session never has to load audio on the finish path.
+  // One resident player per theme sound. They are tiny, and keeping them all
+  // loaded means switching themes never has to load audio on the finish path.
   const cyberChime = useAudioPlayer(require('../../assets/sounds/chime-cyber.wav'));
+  const eldenChime = useAudioPlayer(require('../../assets/sounds/chime-elden.wav'));
   const theme = useTheme();
 
   const [state, setState] = useState<TimerState | null>(null);
@@ -139,12 +140,17 @@ export function TimerProvider({ children }: PropsWithChildren) {
 
   const playChime = useCallback(() => {
     try {
-      const player = theme.completionSound === 'digital' ? cyberChime : chime;
+      const player =
+        theme.completionSound === 'digital'
+          ? cyberChime
+          : theme.completionSound === 'bell'
+            ? eldenChime
+            : chime;
       void player.seekTo(0).then(() => player.play());
     } catch {
       // Audio is a nice-to-have; never break the timer because of it.
     }
-  }, [chime, cyberChime, theme.completionSound]);
+  }, [chime, cyberChime, eldenChime, theme.completionSound]);
 
   const persist = useCallback((next: TimerState | null) => {
     void saveTimerState(next).catch(() => {});

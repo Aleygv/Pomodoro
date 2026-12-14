@@ -177,12 +177,12 @@ export default function TimerScreen() {
       ) : null}
 
       {/* Theme backdrop: soft accent glows behind the timer. */}
-      {theme.hud && !category?.backgroundImagePath ? (
+      {(theme.hud || theme.ornate) && !category?.backgroundImagePath ? (
         <CyberGlow
           color={theme.accent}
-          size={ringSize * 2.1}
-          intensity={0.5}
-          duration={4600}
+          size={ringSize * (theme.ornate ? 2.4 : 2.1)}
+          intensity={theme.ornate ? 0.34 : 0.5}
+          duration={theme.ornate ? 5200 : 4600}
         />
       ) : null}
 

@@ -1,4 +1,5 @@
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, StyleSheet } from 'react-native';
 import Svg, { Circle, Defs, Line, Polygon, Stop, LinearGradient } from 'react-native-svg';
 
 import { useTheme } from '@/theme/ThemeProvider';
@@ -15,9 +16,38 @@ type EldenRingDecorProps = {
  *
  * Sits behind `ProgressRing`, which draws the actual progress arc, so the
  * ornament never has to know about progress.
+ *
+ * The whole ornament breathes: a slow golden shimmer travels over it and the
+ * cardinal diamonds flare a little brighter on the same cycle, the way
+ * engraved gold catches firelight in the game.
  */
 export function EldenRingDecor({ ringSize, color }: EldenRingDecorProps) {
   const theme = useTheme();
+  const [shimmer] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (!theme.ornate) {
+      return;
+    }
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(shimmer, {
+          toValue: 1,
+          duration: 3800,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(shimmer, {
+          toValue: 0,
+          duration: 4200,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [shimmer, theme.ornate]);
 
   if (!theme.ornate) {
     return null;
@@ -34,10 +64,26 @@ export function EldenRingDecor({ ringSize, color }: EldenRingDecorProps) {
   const runeCount = 32;
   const cardinals = [0, 90, 180, 270];
 
+  // Ring brightness breathes between a dull ember and a lit edge, the way
+  // engraved gold catches torchlight in the game.
+  const ringOpacity = shimmer.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.82, 1],
+  });
+
   return (
-    <View
+    <Animated.View
       pointerEvents="none"
-      style={[styles.centre, { width: outer, height: outer, marginLeft: -outer / 2, marginTop: -outer / 2 }]}>
+      style={[
+        styles.centre,
+        {
+          width: outer,
+          height: outer,
+          marginLeft: -outer / 2,
+          marginTop: -outer / 2,
+          opacity: ringOpacity,
+        },
+      ]}>
       <Svg width={outer} height={outer}>
         <Defs>
           <LinearGradient id="eldenRingGold" x1="0" y1="0" x2="1" y2="1">
@@ -45,7 +91,22 @@ export function EldenRingDecor({ ringSize, color }: EldenRingDecorProps) {
             <Stop offset="0.45" stopColor={gold} stopOpacity={0.8} />
             <Stop offset="1" stopColor={gold} stopOpacity={0.45} />
           </LinearGradient>
+          <LinearGradient id="eldenRingEmber" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={theme.accentTertiary} stopOpacity={0.5} />
+            <Stop offset="1" stopColor={gold} stopOpacity={0} />
+          </LinearGradient>
         </Defs>
+
+        {/* Soft inner glow: the "smoulder" that keeps the gold alive. */}
+        <Circle
+          cx={centre}
+          cy={centre}
+          r={rRun - 6}
+          stroke="url(#eldenRingEmber)"
+          strokeWidth={12}
+          strokeOpacity={0.1}
+          fill="none"
+        />
 
         {/* Outer and inner rings */}
         <Circle cx={centre} cy={centre} r={rOuter} stroke="url(#eldenRingGold)" strokeWidth={1.6} fill="none" />
@@ -108,7 +169,7 @@ export function EldenRingDecor({ ringSize, color }: EldenRingDecorProps) {
           );
         })}
       </Svg>
-    </View>
+    </Animated.View>
   );
 }
 

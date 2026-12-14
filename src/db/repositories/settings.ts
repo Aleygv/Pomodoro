@@ -12,6 +12,7 @@ const SETTING_KEYS: readonly SettingKey[] = [
   'onboardingCompleted',
   'themeId',
   'unlockedThemeIds',
+  'quizSeedHashes',
 ];
 
 /**
@@ -61,6 +62,17 @@ function applySetting(settings: AppSettings, key: SettingKey, value: unknown): v
         settings.unlockedThemeIds = value.filter(
           (id): id is string => typeof id === 'string' && isThemeId(id)
         );
+      }
+      break;
+    case 'quizSeedHashes':
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        const hashes: Record<string, string> = {};
+        for (const [themeId, hash] of Object.entries(value as Record<string, unknown>)) {
+          if (typeof hash === 'string') {
+            hashes[themeId] = hash;
+          }
+        }
+        settings.quizSeedHashes = hashes;
       }
       break;
   }

@@ -1,6 +1,8 @@
 import type { Category } from '@/models/category';
 import { DEFAULT_SETTINGS, type AppSettings } from '@/models/settings';
 import type { Session, SessionPhase, SessionStatus } from '@/models/session';
+import { parseQuizQuestions, type QuizQuestion } from '@/lib/quizzes';
+import { QUIZZES } from '@/lib/quizzes';
 import { isValidHexColor } from '@/theme';
 import { palettes, isThemeId } from '@/theme/palettes';
 
@@ -15,6 +17,12 @@ export type BackupDocument = {
   categories: Category[];
   sessions: Session[];
   settings: AppSettings;
+  /**
+   * Quiz questions per theme. Optional so older backups stay valid; when
+   * present, importing replaces the stored questions and lets the user edit
+   * them in a text editor without rebuilding the app.
+   */
+  quizzes?: Record<string, QuizQuestion[]>;
 };
 
 class ValidationError extends Error {}
@@ -197,6 +205,8 @@ function parseSettings(value: unknown): AppSettings {
         : DEFAULT_SETTINGS.onboardingCompleted,
     themeId,
     unlockedThemeIds,
+    // Internal bookkeeping; never restored from a file.
+    quizSeedHashes: null,
   };
 }
 
@@ -212,6 +222,36 @@ function parseUnlockedThemes(value: Record<string, unknown>): string[] {
     return Array.from(new Set(list));
   }
   return value.cyberThemeUnlocked === true ? ['cyberpunk'] : [];
+}
+
+/**
+ * Reads quiz overrides from a backup. Unknown theme ids and malformed lists are
+ * rejected with a clear message rather than silently dropped, because a broken
+ * quiz is worse than a failed import.
+ */
+function parseQuizzes(value: unknown): Record<string, QuizQuestion[]> | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (!isRecord(value)) {
+    fail('Поле «quizzes» должно быть объектом');
+  }
+
+  const knownThemes = new Set<string>(QUIZZES.map((quiz) => quiz.themeId));
+  const result: Record<string, QuizQuestion[]> = {};
+
+  for (const [themeId, raw] of Object.entries(value)) {
+    if (!knownThemes.has(themeId)) {
+      fail(`Викторина для темы «${themeId}» неизвестна этой версии приложения`);
+    }
+    const questions = parseQuizQuestions(raw);
+    if (!questions) {
+      fail(`Викторина «${themeId}»: вопросы имеют неверный формат`);
+    }
+    result[themeId] = questions;
+  }
+
+  return result;
 }
 
 /** Strict structural validation: anything unexpected is reported, never silently kept. */
@@ -268,6 +308,7 @@ export function validateBackup(
         categories,
         sessions,
         settings: parseSettings(input.settings),
+        quizzes: parseQuizzes(input.quizzes),
       },
     };
   } catch (error) {

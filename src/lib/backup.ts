@@ -5,10 +5,12 @@ import { Platform } from 'react-native';
 
 import { getDatabase } from '@/db/database';
 import { listCategories } from '@/db/repositories/categories';
+import { getAllQuizQuestions } from '@/db/repositories/quizQuestions';
 import { getAppSettings } from '@/db/repositories/settings';
 import { getAllSessions } from '@/db/repositories/sessions';
 import { BACKUP_FORMAT, BACKUP_VERSION, validateBackup, type BackupDocument } from '@/lib/backupSchema';
 import { toDateKey } from '@/lib/date';
+import { QUIZZES, type QuizQuestion } from '@/lib/quizzes';
 
 export { BACKUP_FORMAT, BACKUP_VERSION, validateBackup } from '@/lib/backupSchema';
 export type { BackupDocument } from '@/lib/backupSchema';
@@ -19,11 +21,19 @@ export type ImportResult =
   | { ok: false; error: string };
 
 export async function buildBackupDocument(): Promise<BackupDocument> {
-  const [categories, sessions, settings] = await Promise.all([
+  const [categories, sessions, settings, storedQuizzes] = await Promise.all([
     listCategories(),
     getAllSessions(),
     getAppSettings(),
+    getAllQuizQuestions(),
   ]);
+
+  // Export the effective questions: stored overrides win, bundled defaults fill
+  // in the rest, so the file is always complete and editable by hand.
+  const quizzes: Record<string, QuizQuestion[]> = {};
+  for (const quiz of QUIZZES) {
+    quizzes[quiz.themeId] = storedQuizzes[quiz.themeId] ?? quiz.questions;
+  }
 
   return {
     format: BACKUP_FORMAT,
@@ -32,6 +42,7 @@ export async function buildBackupDocument(): Promise<BackupDocument> {
     categories,
     sessions,
     settings,
+    quizzes,
   };
 }
 
@@ -203,6 +214,21 @@ export async function restoreBackup(text: string): Promise<ImportResult> {
       }
 
       await db.runAsync('DELETE FROM app_settings WHERE key = ?', 'activeTimer');
+
+      // Quiz questions are optional in the file: restore only the ones present
+      // so an older backup does not wipe questions the user has customised.
+      // Written inline (not via the repository) to stay in this transaction.
+      if (document.quizzes) {
+        for (const [themeId, questions] of Object.entries(document.quizzes)) {
+          await db.runAsync(
+            `INSERT INTO quiz_questions (theme_id, questions, updated_at) VALUES (?, ?, ?)
+             ON CONFLICT(theme_id) DO UPDATE SET questions = excluded.questions, updated_at = excluded.updated_at`,
+            themeId,
+            JSON.stringify(questions),
+            now
+          );
+        }
+      }
     });
 
     return { ok: true, categories: document.categories.length, sessions: document.sessions.length };

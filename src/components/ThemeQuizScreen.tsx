@@ -1,15 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CyberBackground } from '@/components/cyber/CyberBackground';
 import { Button } from '@/components/ui/Button';
+import { getQuizQuestions } from '@/db/repositories/quizQuestions';
 import { successFeedback, tapFeedback, warningFeedback } from '@/lib/feedback';
 import {
   correctCount,
   isQuizComplete,
   requiredCorrect,
+  type QuizQuestion,
   type ThemeQuiz,
 } from '@/lib/quizzes';
 import { useSettings } from '@/store/settings';
@@ -30,19 +32,46 @@ type ThemeQuizScreenProps = {
  * Paging (rather than a long scroll of radio groups) is what makes a
  * hundred-question quiz usable: the screen shows one decision, the progress bar
  * tells you how far along you are, and you can go back to change an answer.
+ *
+ * Questions are read from the database first so an imported backup can replace
+ * them without rebuilding the app; the bundled defaults are the fallback.
  */
-export function ThemeQuizScreen({ quiz, onClose }: ThemeQuizScreenProps) {
+export function ThemeQuizScreen({ quiz: bundledQuiz, onClose }: ThemeQuizScreenProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
   const { settings, update } = useSettings();
   const { showToast } = useToast();
 
+  const [questions, setQuestions] = useState<QuizQuestion[] | null>(null);
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [submitted, setSubmitted] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    void getQuizQuestions(bundledQuiz.themeId)
+      .then((stored) => {
+        if (active) {
+          setQuestions(stored ?? bundledQuiz.questions);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setQuestions(bundledQuiz.questions);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [bundledQuiz]);
+
+  const quiz = useMemo<ThemeQuiz>(
+    () => (questions ? { ...bundledQuiz, questions } : bundledQuiz),
+    [bundledQuiz, questions]
+  );
+
   const total = quiz.questions.length;
-  const question = quiz.questions[index];
+  const question = quiz.questions[Math.min(index, total - 1)];
   const chosen = answers[question.id];
   const needed = requiredCorrect(quiz);
 

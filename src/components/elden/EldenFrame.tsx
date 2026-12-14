@@ -1,4 +1,5 @@
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path, Polygon } from 'react-native-svg';
 
 import { useTheme } from '@/theme/ThemeProvider';
@@ -21,6 +22,32 @@ type EldenFrameProps = {
  */
 export function EldenFrame({ color, size = 20, rails = false }: EldenFrameProps) {
   const theme = useTheme();
+  const [ember] = useState(() => new Animated.Value(1));
+
+  useEffect(() => {
+    if (!theme.ornate) {
+      return;
+    }
+    // Same rhythm as the ring, so the whole theme breathes together.
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(ember, {
+          toValue: 0.6,
+          duration: 3800,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(ember, {
+          toValue: 1,
+          duration: 4200,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [ember, theme.ornate]);
 
   if (!theme.ornate) {
     return null;
@@ -37,12 +64,16 @@ export function EldenFrame({ color, size = 20, rails = false }: EldenFrameProps)
   return (
     <>
       {corners.map((corner) => (
-        <View
+        <Animated.View
           key={corner.key}
           pointerEvents="none"
-          style={[styles.corner, corner.style, { transform: [{ rotate: `${corner.rotate}deg` }] }]}>
+          style={[
+            styles.corner,
+            corner.style,
+            { opacity: ember, transform: [{ rotate: `${corner.rotate}deg` }] },
+          ]}>
           <CornerGlyph size={size} color={gold} faint={theme.hairlineStrong} />
-        </View>
+        </Animated.View>
       ))}
 
       {rails ? (

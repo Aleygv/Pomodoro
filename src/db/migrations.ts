@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 /** Bump together with a new migration block below. */
-export const DATABASE_VERSION = 3;
+export const DATABASE_VERSION = 4;
 
 const MIGRATION_001 = `
 CREATE TABLE IF NOT EXISTS categories (
@@ -64,10 +64,19 @@ const MIGRATION_003 = `
 ALTER TABLE categories ADD COLUMN background_luminance REAL;
 `;
 
+const MIGRATION_004 = `
+CREATE TABLE IF NOT EXISTS quiz_questions (
+  theme_id TEXT PRIMARY KEY NOT NULL,
+  questions TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+`;
+
 const MIGRATIONS: Record<number, string> = {
   1: MIGRATION_001,
   2: MIGRATION_002,
   3: MIGRATION_003,
+  4: MIGRATION_004,
 };
 
 export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {

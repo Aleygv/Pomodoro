@@ -6,6 +6,7 @@ import {
   correctCount,
   isQuizComplete,
   lockedQuizzes,
+  parseQuizQuestions,
   quizForTheme,
   requiredCorrect,
 } from '../src/lib/quizzes/index.ts';
@@ -115,4 +116,40 @@ test('quizForTheme finds the right quiz and ignores unknown ids', () => {
   }
   assert.equal(quizForTheme('neon'), undefined);
   assert.equal(quizForTheme(''), undefined);
+});
+
+test('parseQuizQuestions accepts valid stored questions', () => {
+  const stored = [
+    { id: 'q1', question: 'Вопрос?', options: ['А', 'Б'], answer: 1 },
+    { id: 'q2', question: 'Ещё?', options: ['А', 'Б', 'В'], answer: 0, extra: true },
+  ];
+  const parsed = parseQuizQuestions(stored);
+  assert.ok(parsed);
+  assert.equal(parsed.length, 2);
+  assert.equal(parsed[0].answer, 1);
+  // Unknown extra fields are dropped, known ones kept.
+  assert.equal((parsed[1] as Record<string, unknown>).extra, undefined);
+});
+
+test('parseQuizQuestions rejects malformed lists', () => {
+  assert.equal(parseQuizQuestions(null), null);
+  assert.equal(parseQuizQuestions('nope'), null);
+  assert.equal(parseQuizQuestions([]), null);
+  assert.equal(parseQuizQuestions([{ id: 'q1', question: '', options: ['А', 'Б'], answer: 0 }]), null);
+  assert.equal(parseQuizQuestions([{ id: 'q1', question: 'В?', options: ['А'], answer: 0 }]), null);
+  assert.equal(
+    parseQuizQuestions([{ id: 'q1', question: 'В?', options: ['А', 'Б'], answer: 5 }]),
+    null
+  );
+  assert.equal(
+    parseQuizQuestions([{ id: 'q1', question: 'В?', options: ['А', 'А'], answer: 0 }]),
+    null
+  );
+  assert.equal(
+    parseQuizQuestions([
+      { id: 'q1', question: 'В?', options: ['А', 'Б'], answer: 0 },
+      { id: 'q1', question: 'Ещё?', options: ['А', 'Б'], answer: 1 },
+    ]),
+    null
+  );
 });

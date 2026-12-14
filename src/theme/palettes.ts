@@ -72,10 +72,11 @@ export type Palette = {
   timerLineHeight: number;
 
   /**
-   * Which completion sound the theme plays. `soft` is the gentle chime, `digital`
-   * is the short Night City terminal blip.
+   * Which completion sound the theme plays. `soft` is the gentle chime,
+   * `digital` is the short Night City terminal blip, `bell` is the low Elden
+   * Ring temple bell.
    */
-  completionSound: 'soft' | 'digital';
+  completionSound: 'soft' | 'digital' | 'bell';
 
   /** Draw HUD brackets, ticks and labels on the timer screen. */
   hud: boolean;
@@ -266,12 +267,14 @@ export const eldenRingPalette: Palette = {
   buttonRadius: 2,
 
   timerFont: SERIF,
+  // Android resolves 'Noto Serif' only with a non-default weight; '400' falls
+  // back to the system sans, so the ornate timer keeps '600'.
   timerWeight: '600',
   timerLetterSpacing: 0.5,
   timerFontSize: 64,
   timerLineHeight: 74,
 
-  completionSound: 'soft',
+  completionSound: 'bell',
 
   hud: false,
   ornate: true,
